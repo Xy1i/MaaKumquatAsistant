@@ -1,0 +1,204 @@
+{
+    "ClickStartGame": {
+        "recognition": "TemplateMatch",
+        "template": "start_game.png",
+        "roi": [0, 560, 0, 100],
+        "threshold": 0.9,
+        "action": "Click",
+        "next": [
+            "WaitForLobby"
+        ]
+    },
+    "WaitForLobby": {
+        "next": [
+            "ConfirmLobby"
+        ],
+        "timeout": 60000
+    },
+    "ConfirmLobby": {
+        "recognition": "TemplateMatch",
+        "template": "lobby_shop.png",
+        "roi": [0, 215, 145, 100],
+        "threshold": 0.9,
+        "next": [
+            "ClickShopWithYellowDot",
+            "SkipShopWithoutYellowDot"
+        ]
+    },
+    "ClickShopWithYellowDot": {
+        "recognition": "And",
+        "all_of": [
+            "ConfirmLobby",
+            {
+                "recognition": "ColorMatch",
+                "roi": [99, 242, 15, 13],
+                "method": 40,
+                "lower": [20, 166, 217],
+                "upper": [33, 255, 255],
+                "count": 12,
+                "connected": true
+            }
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "WaitForShop"
+        ]
+    },
+    "SkipShopWithoutYellowDot": {
+        "action": "DoNothing"
+    },
+    "WaitForShop": {
+        "next": [
+            "EnterShopItems",
+            "ReturnFromShop"
+        ],
+        "timeout": 20000
+    },
+    "ShopBackButton": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "shop_back.png",
+            "shop_back_alternate.png"
+        ],
+        "roi": [0, 5, 53, 52],
+        "threshold": 0.88
+    },
+    "ShopItemsTitle": {
+        "recognition": "TemplateMatch",
+        "template": [
+            "shop_items_title.png",
+            "shop_items_title_alternate.png"
+        ],
+        "roi": [39, 534, 62, 43],
+        "threshold": 0.88
+    },
+    "EnterShopItems": {
+        "recognition": "And",
+        "all_of": [
+            "ShopItemsTitle",
+            "ShopBackButton",
+            {
+                "recognition": "ColorMatch",
+                "roi": [86, 541, 12, 13],
+                "method": 40,
+                "lower": [20, 166, 217],
+                "upper": [33, 255, 255],
+                "count": 12,
+                "connected": true
+            }
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "WaitForDailyFreeGift"
+        ]
+    },
+    "ReturnFromShop": {
+        "recognition": "And",
+        "all_of": [
+            "ShopBackButton",
+            "ShopItemsTitle"
+        ],
+        "box_index": 0,
+        "action": "Click"
+    },
+    "WaitForDailyFreeGift": {
+        "next": [
+            "BuyDailyFreeGift",
+            "SelectDailyFreeGift"
+        ]
+    },
+    "DailyFreeGiftCard": {
+        "recognition": "TemplateMatch",
+        "template": "daily_free_gift_card.png",
+        "roi": [215, 165, 134, 26],
+        "threshold": 0.94
+    },
+    "DailyFreeGiftZeroPrice": {
+        "recognition": "TemplateMatch",
+        "template": "daily_free_gift_zero_price.png",
+        "roi": [214, 185, 134, 25],
+        "threshold": 0.97
+    },
+    "SelectDailyFreeGift": {
+        "recognition": "And",
+        "all_of": [
+            "DailyFreeGiftCard",
+            "DailyFreeGiftZeroPrice"
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "BuyDailyFreeGift"
+        ]
+    },
+    "BuyDailyFreeGift": {
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_buy.png",
+                "roi": [1082, 633, 176, 68],
+                "threshold": 0.95
+            },
+            "DailyFreeGiftCard",
+            "DailyFreeGiftZeroPrice",
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_details.png",
+                "roi": [1085, 72, 174, 45],
+                "threshold": 0.95
+            }
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "ConfirmDailyFreeGiftPurchase"
+        ]
+    },
+    "ConfirmDailyFreeGiftPurchase": {
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_confirm_zero.png",
+                "roi": [918, 532, 99, 51],
+                "threshold": 0.99
+            },
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_confirm_title.png",
+                "roi": [209, 121, 249, 48],
+                "threshold": 0.95
+            }
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "DismissDailyFreeGiftReward"
+        ]
+    },
+    "DismissDailyFreeGiftReward": {
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_reward_ok.png",
+                "roi": [545, 630, 179, 72],
+                "threshold": 0.95
+            },
+            {
+                "recognition": "TemplateMatch",
+                "template": "daily_free_gift_reward.png",
+                "roi": [541, 15, 182, 65],
+                "threshold": 0.94
+            }
+        ],
+        "box_index": 0,
+        "action": "Click",
+        "next": [
+            "ReturnFromShop"
+        ]
+    }
+}

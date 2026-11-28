@@ -1,0 +1,6 @@
+{
+    "CheckMuMuConnection": {
+        "recognition": "DirectHit",
+        "action": "Screencap"
+    }
+}

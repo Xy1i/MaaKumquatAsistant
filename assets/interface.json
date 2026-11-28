@@ -19,6 +19,7 @@
     "controller": [
         {
             "name": "安卓端",
+            "label": "MuMu 模拟器",
             "type": "Adb",
             "display_short_side": 720 // 默认缩放分辨率的短边长度
         },
@@ -59,6 +60,20 @@
     //     ]
     // },
     "task": [
+        {
+            "name": "MuMu 连接测试",
+            "entry": "CheckMuMuConnection",
+            "controller": [
+                "安卓端"
+            ]
+        },
+        {
+            "name": "点击开始游戏",
+            "entry": "ClickStartGame",
+            "controller": [
+                "安卓端"
+            ]
+        },
         {
             "name": "普通任务",
             "entry": "MyTask1"
