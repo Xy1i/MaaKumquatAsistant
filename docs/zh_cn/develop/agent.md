@@ -1,7 +1,7 @@
 # AgentServer 编写指引
 
 > [!NOTE]
-> Agent 属于 MaaFramework 的高级功能之一。在学习本章节以前请确保你已经掌握以下技能，否则请先学习[基础](/docs/zh_cn/develop/how_to_develop.md)的编写方法。
+> Agent 属于 MaaFramework 的高级功能之一。在学习本章节以前请确保你已经掌握以下技能，否则请先学习[基础](https://maafw.com/docs/1.1-QuickStarted/)的编写方法。
 >
 > - 至少熟练掌握一门编程语言，并理解面向对象的实现方法。
 > - 至少用 `Pipeline` 编写过一个完整的可用`通用UI` 执行的任务链，了解 `ProjectInterface 协议`和 `Pipeline`。
