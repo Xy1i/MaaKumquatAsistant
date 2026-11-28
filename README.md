@@ -18,7 +18,7 @@
 
 **请不要直接克隆本仓库！你应该通过模板创建自己的项目！**  
 
-请阅读 [如何开发](./docs/zh_cn/develop/how_to_develop.md)。
+请阅读 [MaaFramework 开发文档](https://maafw.com/docs/1.1-QuickStarted/)。
 
 向本模板仓库提交改动前，请阅读 [PR 规范](./docs/zh_cn/develop/pull_request_guidelines.md)。
 
@@ -29,10 +29,6 @@ MAA 正计划建设为一类项目，而非舟的单一软件。
 若您的项目依赖于 MaaFramework，我们欢迎您将它命名为 MaaXXX, MXA, MAX 等等。当然，这是许可而不是限制，您也可以自由选择其他与 MAA 无关的名字，完全取决于您自己的想法！
 
 同时，我们也非常欢迎您提出 PR，在 [社区项目列表](https://github.com/MaaXYZ/MaaFramework#%E7%A4%BE%E5%8C%BA%E9%A1%B9%E7%9B%AE) 中添加上您的项目！
-
-## 常见问题
-
-请阅读 [常见问题](./docs/zh_cn/develop/faq.md)。
 
 ## 鸣谢
 
