@@ -1,5 +1,5 @@
 {
-    "CheckMuMuConnection": {
+    "ScreenshotTest": {
         "recognition": "DirectHit",
         "action": "Screencap"
     }

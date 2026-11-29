@@ -25,8 +25,8 @@
     ],
     "task": [
         {
-            "name": "MuMu 连接测试",
-            "entry": "CheckMuMuConnection",
+            "name": "截图测试",
+            "entry": "ScreenshotTest",
             "controller": [
                 "MuMu"
             ]
