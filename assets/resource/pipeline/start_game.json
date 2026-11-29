@@ -1,7 +1,7 @@
 {
     "ClickStartGame": {
         "next": [
-            "OpenLobbyShop",
+            "ConfirmLobby",
             "ClickStartGameButton"
         ],
         "timeout": 60000
@@ -12,24 +12,38 @@
         "roi": [0, 560, 0, 100],
         "threshold": 0.9,
         "action": "Click",
+        "post_delay": 500,
         "next": [
             "WaitForLobby"
         ]
     },
     "WaitForLobby": {
         "next": [
-            "OpenLobbyShop"
+            "ConfirmLobby"
         ],
         "timeout": 60000
     },
-    "OpenLobbyShop": {
+    "ConfirmLobby": {
         "recognition": "TemplateMatch",
         "template": "lobby_shop.png",
         "roi": [0, 215, 145, 100],
         "threshold": 0.9,
+        "pre_delay": 0,
+        "post_delay": 1000,
+        "next": [
+            "OpenLobbyShop"
+        ]
+    },
+    "OpenLobbyShop": {
+        "recognition": "And",
+        "all_of": [
+            "ConfirmLobby"
+        ],
+        "box_index": 0,
         "action": "Click",
         "target_offset": [58, 17, -91, -31],
-        "pre_delay": 800,
+        "pre_delay": 0,
+        "post_delay": 500,
         "max_hit": 2,
         "next": [
             "WaitForShop"
@@ -72,6 +86,7 @@
         "box_index": 0,
         "action": "Click",
         "target_offset": [18, 18, -39, -21],
+        "post_delay": 500,
         "next": [
             "WaitForDailyFreeGift"
         ]
@@ -83,7 +98,8 @@
             "ShopItemsTitle"
         ],
         "box_index": 0,
-        "action": "Click"
+        "action": "Click",
+        "post_delay": 500
     },
     "WaitForDailyFreeGift": {
         "recognition": "TemplateMatch",
@@ -131,6 +147,7 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "post_delay": 500,
         "next": [
             "BuyDailyFreeGift"
         ],
@@ -159,6 +176,7 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "post_delay": 500,
         "next": [
             "ConfirmDailyFreeGiftPurchase"
         ]
@@ -181,6 +199,7 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "post_delay": 500,
         "next": [
             "DismissDailyFreeGiftReward"
         ]
@@ -203,6 +222,7 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "post_delay": 500,
         "focus": {
             "Node.Action.Succeeded": "每日免费礼包领取成功。"
         },
