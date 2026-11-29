@@ -1,5 +1,12 @@
 {
     "ClickStartGame": {
+        "next": [
+            "ConfirmLobby",
+            "ClickStartGameButton"
+        ],
+        "timeout": 60000
+    },
+    "ClickStartGameButton": {
         "recognition": "TemplateMatch",
         "template": "start_game.png",
         "roi": [0, 560, 0, 100],
