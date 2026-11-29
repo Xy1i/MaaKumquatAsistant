@@ -29,6 +29,8 @@
         "threshold": 0.9,
         "action": "Click",
         "target_offset": [58, 17, -91, -31],
+        "pre_delay": 800,
+        "max_hit": 2,
         "next": [
             "WaitForShop"
         ]
@@ -37,7 +39,11 @@
         "next": [
             "EnterShopItems"
         ],
-        "timeout": 20000
+        "timeout": 6000,
+        "on_error": [
+            "EnterShopItems",
+            "OpenLobbyShop"
+        ]
     },
     "ShopBackButton": {
         "recognition": "TemplateMatch",
@@ -85,7 +91,6 @@
         "roi": [191, 7, 136, 49],
         "threshold": 0.94,
         "next": [
-            "BuyDailyFreeGift",
             "SelectDailyFreeGift"
         ],
         "timeout": 6000,
