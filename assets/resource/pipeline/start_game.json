@@ -1,7 +1,7 @@
 {
     "ClickStartGame": {
         "next": [
-            "ConfirmLobby",
+            "OpenLobbyShop",
             "ClickStartGameButton"
         ],
         "timeout": 60000
@@ -18,48 +18,24 @@
     },
     "WaitForLobby": {
         "next": [
-            "ConfirmLobby"
+            "OpenLobbyShop"
         ],
         "timeout": 60000
     },
-    "ConfirmLobby": {
+    "OpenLobbyShop": {
         "recognition": "TemplateMatch",
         "template": "lobby_shop.png",
         "roi": [0, 215, 145, 100],
         "threshold": 0.9,
-        "next": [
-            "ClickShopWithYellowDot",
-            "SkipShopWithoutYellowDot"
-        ]
-    },
-    "ClickShopWithYellowDot": {
-        "recognition": "And",
-        "all_of": [
-            "ConfirmLobby",
-            {
-                "recognition": "ColorMatch",
-                "roi": [99, 242, 15, 13],
-                "method": 40,
-                "lower": [20, 166, 217],
-                "upper": [33, 255, 255],
-                "count": 12,
-                "connected": true
-            }
-        ],
-        "box_index": 0,
         "action": "Click",
-        "target_offset": [55, 25, -91, -31],
+        "target_offset": [58, 17, -91, -31],
         "next": [
             "WaitForShop"
         ]
     },
-    "SkipShopWithoutYellowDot": {
-        "action": "DoNothing"
-    },
     "WaitForShop": {
         "next": [
-            "EnterShopItems",
-            "ReturnFromShop"
+            "EnterShopItems"
         ],
         "timeout": 20000
     },
@@ -85,19 +61,11 @@
         "recognition": "And",
         "all_of": [
             "ShopItemsTitle",
-            "ShopBackButton",
-            {
-                "recognition": "ColorMatch",
-                "roi": [86, 541, 12, 13],
-                "method": 40,
-                "lower": [20, 166, 217],
-                "upper": [33, 255, 255],
-                "count": 12,
-                "connected": true
-            }
+            "ShopBackButton"
         ],
         "box_index": 0,
         "action": "Click",
+        "target_offset": [18, 18, -39, -21],
         "next": [
             "WaitForDailyFreeGift"
         ]
@@ -112,9 +80,30 @@
         "action": "Click"
     },
     "WaitForDailyFreeGift": {
+        "recognition": "TemplateMatch",
+        "template": "shop_items_default_sort.png",
+        "roi": [191, 7, 136, 49],
+        "threshold": 0.94,
         "next": [
             "BuyDailyFreeGift",
             "SelectDailyFreeGift"
+        ],
+        "timeout": 6000,
+        "on_error": [
+            "SkipUnavailableDailyFreeGift"
+        ]
+    },
+    "SkipUnavailableDailyFreeGift": {
+        "recognition": "And",
+        "all_of": [
+            "WaitForDailyFreeGift",
+            "ShopBackButton"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "当前没有可领取的每日免费礼包。"
+        },
+        "next": [
+            "ReturnFromShop"
         ]
     },
     "DailyFreeGiftCard": {
@@ -139,6 +128,10 @@
         "action": "Click",
         "next": [
             "BuyDailyFreeGift"
+        ],
+        "timeout": 6000,
+        "on_error": [
+            "SkipUnavailableDailyFreeGift"
         ]
     },
     "BuyDailyFreeGift": {
@@ -205,6 +198,9 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "focus": {
+            "Node.Action.Succeeded": "每日免费礼包领取成功。"
+        },
         "next": [
             "ReturnFromShop"
         ]
