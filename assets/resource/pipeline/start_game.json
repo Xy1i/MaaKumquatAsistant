@@ -41,6 +41,7 @@
         ],
         "box_index": 0,
         "action": "Click",
+        "target_offset": [55, 25, -91, -31],
         "next": [
             "WaitForShop"
         ]
