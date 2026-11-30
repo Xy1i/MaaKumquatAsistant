@@ -16,11 +16,11 @@
     ],
     "resource": [
         {
-            "name": "官服",
+            "name": "本地资源",
             "path": [
                 "./resource"
             ],
-            "label": "默认资源"
+            "label": "本地资源"
         }
     ],
     "task": [
