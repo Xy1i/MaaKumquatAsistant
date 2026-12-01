@@ -76,8 +76,8 @@ commit_parsers = [
     # 跳过包含 [skip changelog] 的 commit
     { message = ".*\\[skip changelog\\].*", skip = true },
     { body = ".*\\[skip changelog\\].*", skip = true },
-    { message = "^feat", group = "<!-- 0 -->✨ 新功能" },
-    { message = "^fix", group = "<!-- 1 -->🐛 Bug修复" },
+    { message = "^(feature|feat)(\\([^)]*\\))?!?:", group = "<!-- 0 -->✨ 新功能" },
+    { message = "^(hotfixs|fix)(\\([^)]*\\))?!?:", group = "<!-- 1 -->🐛 Bug修复" },
     { message = "^docs", group = "<!-- 4 -->📚 文档" },
     { message = "^perf", group = "<!-- 3 -->🚀 性能优化" },
     { message = "^refactor", group = "<!-- 2 -->🚜 代码重构" },
