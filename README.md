@@ -1,39 +1,76 @@
-<!-- markdownlint-disable MD033 MD041 -->
-<p align="center">
-  <img alt="LOGO" src="https://cdn.jsdelivr.net/gh/MaaAssistantArknights/design@main/v1/icons/maa-logo_512x512.png" width="256" height="256" />
-</p>
+# MaaKumquatAsistant
 
-<div align="center">
+金铲铲对局助手，基于 MaaFramework，通过 MuMu 模拟器截图、识别游戏画面并执行自动化任务。
 
-# MaaPracticeBoilerplate
+项目处于开发阶段，当前任务入口如下。
 
-</div>
+| 任务 | 功能 |
+| --- | --- |
+| 截图测试 | 连接 MuMu，保存一张当前游戏画面的截图 |
+| 点击开始游戏 | 从开始游戏界面或大厅进入商城，检查道具页的每日免费礼包，领取后返回大厅，未发现可领取礼包时返回大厅 |
 
-本仓库为 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 所提供的项目模板，开发者可基于此模板直接创建自己的 MaaXXX 项目。
+开始游戏流程已通过资源检查和 JSON Schema 校验，重写后的实际点击、识别与领取效果仍需实机回归。大橘大利自动对局是后续开发方向。
 
-> **MaaFramework** 是基于图像识别技术、运用 [MAA](https://github.com/MaaAssistantArknights/MaaAssistantArknights) 开发经验去芜存菁、完全重写的新一代自动化黑盒测试框架。
-> 低代码的同时仍拥有高扩展性，旨在打造一款丰富、领先、且实用的开源库，助力开发者轻松编写出更好的黑盒测试程序，并推广普及。
+## 运行准备
 
-## 即刻开始
+- Windows 系统。
+- 已安装 Node.js，终端中可以使用 `npm` 和 `npx`。
+- 已打开 MuMu 模拟器及金铲铲之战。
+- 使用开始游戏任务时，游戏停留在开始游戏界面或大厅。
 
-**请不要直接克隆本仓库！你应该通过模板创建自己的项目！**  
+获取项目代码，并在项目目录运行后续命令。
 
-请阅读 [MaaFramework 开发文档](https://maafw.com/docs/1.1-QuickStarted/)。
+```powershell
+git clone https://github.com/Xy1i/MaaKumquatAsistant.git
+cd MaaKumquatAsistant
+```
 
-向本模板仓库提交改动前，请阅读 [PR 规范](./docs/zh_cn/develop/pull_request_guidelines.md)。
+两个运行脚本使用 `maactl@0.5.0`，首次执行时需要联网下载运行依赖。
 
-## 生态共建
+## 连接 MuMu
 
-MAA 正计划建设为一类项目，而非舟的单一软件。
+脚本默认连接地址为 `127.0.0.1:16384`。如果你的 MuMu 实例使用其他 ADB 地址，请将以下两个脚本中 `--adb-address` 后面的值改为该实例的地址。
 
-若您的项目依赖于 MaaFramework，我们欢迎您将它命名为 MaaXXX, MXA, MAX 等等。当然，这是许可而不是限制，您也可以自由选择其他与 MAA 无关的名字，完全取决于您自己的想法！
+- [截图测试脚本](script/screenshot-test.bat)
+- [开始游戏脚本](script/start-game.bat)
 
-同时，我们也非常欢迎您提出 PR，在 [社区项目列表](https://github.com/MaaXYZ/MaaFramework#%E7%A4%BE%E5%8C%BA%E9%A1%B9%E7%9B%AE) 中添加上您的项目！
+控制器、资源路径和任务入口在 [assets/interface.json](assets/interface.json) 中声明。资源名称为“本地资源”，加载目录为 `assets/resource`。
 
-## 鸣谢
+## 运行任务
 
-本项目由 **[MaaFramework](https://github.com/MaaXYZ/MaaFramework)** 强力驱动！
+在 PowerShell 中先运行截图测试，确认能获取模拟器画面。
 
-感谢以下开发者对本项目作出的贡献（下面链接改成你自己的项目地址）:
+```powershell
+.\script\screenshot-test.bat
+```
 
-[![Contributors](https://contrib.rocks/image?repo=MaaXYZ/MaaFramework&max=1000)](https://github.com/MaaXYZ/MaaFramework/graphs/contributors)
+再运行开始游戏任务。
+
+```powershell
+.\script\start-game.bat
+```
+
+开始游戏任务会进入商城道具页检查每日免费礼包，执行购买、确认和奖励弹窗确认，再返回大厅。每个点击步骤最多执行四次，包括首次点击和三次重试。
+
+## 查看日志和截图
+
+| 运行脚本 | 日志目录 |
+| --- | --- |
+| 截图测试 | `debug/screenshot-test-manual` |
+| 开始游戏 | `debug/start-game-manual` |
+
+截图测试保存的图片位于 `debug/screenshot-test-manual/screencap/`。反馈运行问题时，请说明游戏停留在哪个页面，并附上对应日志和截图。
+
+## 开发与贡献
+
+任务流程位于 `assets/resource/pipeline`，识别图片位于 `assets/resource/image`。新增或修改任务时，应同时检查流程、图片和 `assets/interface.json` 的入口是否对应。
+
+提交改动前，请阅读 [PR 规范](docs/zh_cn/develop/pull_request_guidelines.md)，其中包含分支命名、提交格式、PR 检查和合并流程。
+
+MaaFramework 的接口和任务流水线说明可查阅 [官方开发文档](https://maafw.com/docs/1.1-QuickStarted/)。
+
+## 许可证与鸣谢
+
+本项目采用 [MIT 许可证](LICENSE)。
+
+感谢 [MaaFramework](https://github.com/MaaXYZ/MaaFramework) 提供自动化框架，以及 [MaaPracticeBoilerplate](https://github.com/MaaXYZ/MaaPracticeBoilerplate) 提供项目基础。
