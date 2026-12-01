@@ -1,0 +1,92 @@
+name: PR policy
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions:
+  pull-requests: write
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  enforce:
+    name: Validate PR format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Close PRs that do not follow the guidelines
+        uses: actions/github-script@v8
+        with:
+          retries: 3
+          script: |
+            const {owner, repo} = context.repo;
+            const pullNumber = context.payload.pull_request.number;
+            const marker = '<!-- maa-pr-policy -->';
+            const guidelinesUrl = `https://github.com/${owner}/${repo}/blob/master/docs/zh_cn/develop/pull_request_guidelines.md`;
+            const branchPattern = /^(feature|hotfixs|docs|chore)\/.+$/u;
+            const titlePattern = /^(?:feature|hotfixs|docs)(?:\([^()\r\n]+\))?!?:[ \t]+(\S[^\r\n]*)$|^chore\(deps\)!?:[ \t]+(\S[^\r\n]*)$/u;
+
+            function getViolations(pull) {
+              const violations = [];
+              if (pull.base.ref !== 'master') {
+                violations.push('PR 的目标分支必须为 `master`。');
+              }
+              if (!branchPattern.test(pull.head.ref)) {
+                violations.push('来源分支必须使用 `feature/<name>`、`hotfixs/<name>`、`docs/<name>` 或 `chore/<name>`，并填写具体名称。');
+              }
+              const titleMatch = pull.title.match(titlePattern);
+              if (!titleMatch) {
+                violations.push('标题必须使用 `feature: 说明`、`hotfixs: 说明`、`docs: 说明` 或 `chore(deps): 说明`，前三种类型可填写 scope。');
+              } else if (/[.。]$/u.test((titleMatch[1] ?? titleMatch[2]).trim())) {
+                violations.push('标题中的简短说明末尾应省略句号。');
+              }
+              if (!pull.body?.trim()) {
+                violations.push('PR 描述不能为空，请说明改动原因、内容和验证结果。');
+              }
+              return violations;
+            }
+
+            const {data: pull} = await github.rest.pulls.get({owner, repo, pull_number: pullNumber});
+            if (pull.state !== 'open' || pull.merged || getViolations(pull).length === 0) {
+              core.info('PR 已关闭、已合并或格式符合规范，跳过关闭。');
+              return;
+            }
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: pullNumber,
+              per_page: 100
+            });
+            const policyComment = comments.find(comment =>
+              comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker)
+            );
+
+            // Recheck current metadata after fetching comments so stale events do not close a corrected PR.
+            const {data: latestPull} = await github.rest.pulls.get({owner, repo, pull_number: pullNumber});
+            const violations = getViolations(latestPull);
+            if (latestPull.state !== 'open' || latestPull.merged || violations.length === 0) {
+              core.info('PR 状态或格式已更新，跳过关闭。');
+              return;
+            }
+
+            const body = [
+              marker,
+              '这个 PR 未通过格式检查，将自动关闭。',
+              '',
+              ...violations.map(reason => `- ${reason}`),
+              '',
+              '修正标题、描述或目标分支后，可以重新打开 PR。来源分支名称不合规时，请使用符合规范的分支新建 PR。',
+              '',
+              `[查看 PR 规范](${guidelinesUrl})`
+            ].join('\n');
+            if (policyComment) {
+              await github.rest.issues.updateComment({owner, repo, comment_id: policyComment.id, body});
+            } else {
+              await github.rest.issues.createComment({owner, repo, issue_number: pullNumber, body});
+            }
+            await github.rest.pulls.update({owner, repo, pull_number: pullNumber, state: 'closed'});
+            core.setFailed(`PR 格式不符合规范，已自动关闭，共 ${violations.length} 项问题。`);
