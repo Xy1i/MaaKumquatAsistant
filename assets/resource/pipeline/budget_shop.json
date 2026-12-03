@@ -1,0 +1,389 @@
+{
+    "BudgetShop": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "begin",
+            "mode": "大橘大利",
+            "target_name": "",
+            "budget": 20,
+            "quantity": 1,
+            "max_seconds": 120,
+            "max_actions": 200
+        },
+        "attach": {
+            "target_name": ""
+        },
+        "next": [
+            "BudgetShopRead"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopRead": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "read"
+        },
+        "next": [
+            "BudgetShopCaptureFirstSeen",
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopCaptureFirstSeen": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "samples"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "capture"
+        },
+        "next": [
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopEvaluate": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "evaluate"
+        },
+        "next": [
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopStage",
+            "BudgetShopBuy",
+            "BudgetShopRefresh",
+            "BudgetShopDone",
+            "BudgetShopUncertain"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "WaitForBudgetShopResync": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "resync"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 150,
+        "next": [
+            "BudgetShopRead"
+        ]
+    },
+    "WaitForBudgetShopStage": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "retry_stage_read"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 300,
+        "next": [
+            "BudgetShopRead"
+        ]
+    },
+    "BudgetShopBuy": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "buy"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "buy"
+        },
+        "next": [
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopStage",
+            "WaitForBudgetShopPurchase"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "WaitForBudgetShopPurchase": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "post_delay": 150,
+        "next": [
+            "VerifyBudgetShopPurchase"
+        ],
+        "pre_delay": 0
+    },
+    "VerifyBudgetShopPurchase": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "verify"
+        },
+        "next": [
+            "WaitForBudgetShopFrame",
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopRound",
+            "WaitForBudgetShopVerificationStage",
+            "WaitForBudgetShopAnimation",
+            "BudgetShopCaptureAfterAction",
+            "BudgetShopDone",
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopRefresh": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "refresh"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "refresh"
+        },
+        "next": [
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopStage",
+            "WaitForBudgetShopRefresh"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "WaitForBudgetShopRefresh": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "post_delay": 150,
+        "next": [
+            "VerifyBudgetShopRefresh"
+        ],
+        "pre_delay": 0
+    },
+    "VerifyBudgetShopRefresh": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "verify"
+        },
+        "next": [
+            "WaitForBudgetShopFrame",
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopRound",
+            "WaitForBudgetShopVerificationStage",
+            "WaitForBudgetShopAnimation",
+            "BudgetShopCaptureAfterAction",
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "WaitForBudgetShopFrame": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "await_frame"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 75,
+        "next": [
+            "VerifyBudgetShopPending"
+        ]
+    },
+    "WaitForBudgetShopRound": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "round_transition"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 150,
+        "next": [
+            "VerifyBudgetShopPending"
+        ]
+    },
+    "WaitForBudgetShopVerificationStage": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "retry_stage_verify"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 300,
+        "next": [
+            "VerifyBudgetShopPending"
+        ]
+    },
+    "WaitForBudgetShopAnimation": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "settling"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 150,
+        "next": [
+            "VerifyBudgetShopPending"
+        ]
+    },
+    "VerifyBudgetShopPending": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "verify"
+        },
+        "next": [
+            "WaitForBudgetShopFrame",
+            "WaitForBudgetShopResync",
+            "WaitForBudgetShopRound",
+            "WaitForBudgetShopVerificationStage",
+            "WaitForBudgetShopAnimation",
+            "BudgetShopCaptureAfterAction",
+            "BudgetShopDone",
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopCaptureAfterAction": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "samples"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "capture"
+        },
+        "next": [
+            "BudgetShopDone",
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopDone": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "done"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "finish"
+        },
+        "focus": {
+            "Node.Action.Succeeded": "本次搜牌已结束，详细数量和花费见日志。"
+        },
+        "next": [],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopUncertain": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "failed"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "capture_failure"
+        },
+        "next": [
+            "BudgetShopFailed"
+        ],
+        "on_error": [
+            "BudgetShopCaptureFailure"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopCaptureFailure": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "capture_failure"
+        },
+        "next": [
+            "BudgetShopFailed"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "BudgetShopFailed": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "failed"
+        },
+        "focus": {
+            "Node.Action.Failed": "搜牌停止，请查看日志和待核对样本。"
+        },
+        "next": [],
+        "pre_delay": 0,
+        "post_delay": 0
+    },
+    "ShopReadText": {
+        "recognition": "OCR",
+        "only_rec": true,
+        "threshold": 0.85,
+        "pre_delay": 0,
+        "post_delay": 0
+    }
+}

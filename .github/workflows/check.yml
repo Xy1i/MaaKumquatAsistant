@@ -40,6 +40,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install --upgrade maafw --pre
 
+      - name: Check catalogue dropdown options
+        run: python tools/generate_shop_options.py --check
+
       - name: Validate JSON Schema
         run: |
           python -m pip install jsonschema==4.26.0 referencing==0.37.0

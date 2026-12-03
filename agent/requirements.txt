@@ -1,0 +1,5 @@
+# 源码开发版本；打包时 install.py 会改成安装包 native 的实际版本。
+maafw==5.16.1
+opencv-python-headless>=4.10,<5
+onnxruntime==1.23.2; python_version < "3.11"
+onnxruntime==1.24.4; python_version >= "3.11"

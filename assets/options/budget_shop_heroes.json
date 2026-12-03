@@ -1,0 +1,1498 @@
+{
+    "option": {
+        "BudgetShopCost": {
+            "type": "select",
+            "label": "弈子基础费用",
+            "description": "先选费用，再选弈子名字；商店实际购买价仍以画面为准。",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择费用",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "1费",
+                    "option": [
+                        "BudgetShopHeroCost1"
+                    ]
+                },
+                {
+                    "name": "2费",
+                    "option": [
+                        "BudgetShopHeroCost2"
+                    ]
+                },
+                {
+                    "name": "3费",
+                    "option": [
+                        "BudgetShopHeroCost3"
+                    ]
+                },
+                {
+                    "name": "4费",
+                    "option": [
+                        "BudgetShopHeroCost4"
+                    ]
+                },
+                {
+                    "name": "5费",
+                    "option": [
+                        "BudgetShopHeroCost5"
+                    ]
+                },
+                {
+                    "name": "7费",
+                    "option": [
+                        "BudgetShopHeroCost7"
+                    ]
+                }
+            ]
+        },
+        "BudgetShopHeroCost1": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11400",
+                    "label": "佛耶戈",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "佛耶戈"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11401",
+                    "label": "娑娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "娑娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11402",
+                    "label": "慎",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "慎"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11403",
+                    "label": "兰博",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "兰博"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11404",
+                    "label": "奇亚娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "奇亚娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11405",
+                    "label": "璐璐",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "璐璐"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11406",
+                    "label": "克格莫",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "克格莫"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11407",
+                    "label": "烬",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "烬"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11408",
+                    "label": "嘉文四世",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "嘉文四世"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11409",
+                    "label": "俄洛伊",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "俄洛伊"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11410",
+                    "label": "凯特琳",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "凯特琳"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11411",
+                    "label": "贝蕾亚",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "贝蕾亚"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11412",
+                    "label": "布里茨",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "布里茨"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "11413",
+                    "label": "艾尼维亚",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "艾尼维亚"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopHeroCost2": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12400",
+                    "label": "约里克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "约里克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12401",
+                    "label": "亚索",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "亚索"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12402",
+                    "label": "赵信",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "赵信"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12403",
+                    "label": "蔚",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "蔚"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12404",
+                    "label": "崔斯特",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "崔斯特"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12405",
+                    "label": "泰达米尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "泰达米尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12406",
+                    "label": "崔丝塔娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "崔丝塔娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12407",
+                    "label": "提莫",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "提莫"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12408",
+                    "label": "赛恩",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "赛恩"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12409",
+                    "label": "雷克塞",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "雷克塞"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12410",
+                    "label": "奥莉安娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "奥莉安娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12411",
+                    "label": "妮蔻",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "妮蔻"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12412",
+                    "label": "格雷福斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "格雷福斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12413",
+                    "label": "艾克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "艾克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12414",
+                    "label": "科加斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "科加斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12415",
+                    "label": "巴德",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "巴德"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12416",
+                    "label": "艾希",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "艾希"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12417",
+                    "label": "厄斐琉斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "厄斐琉斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12420",
+                    "label": "波比",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "波比"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "12422",
+                    "label": "布兰德",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "布兰德"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopHeroCost3": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13320",
+                    "label": "佐伊",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "佐伊"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13321",
+                    "label": "薇恩",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "薇恩"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13322",
+                    "label": "瑟庄妮",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "瑟庄妮"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13324",
+                    "label": "诺提勒斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "诺提勒斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13325",
+                    "label": "米利欧",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "米利欧"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13326",
+                    "label": "玛尔扎哈",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "玛尔扎哈"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13327",
+                    "label": "洛里斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "洛里斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13328",
+                    "label": "蕾欧娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "蕾欧娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13329",
+                    "label": "乐芙兰",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "乐芙兰"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13330",
+                    "label": "可酷伯与悠米",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "可酷伯与悠米"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13331",
+                    "label": "凯南",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "凯南"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13332",
+                    "label": "金克丝",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "金克丝"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13333",
+                    "label": "格温",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "格温"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13334",
+                    "label": "普朗克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "普朗克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13335",
+                    "label": "德莱文",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "德莱文"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13336",
+                    "label": "蒙多医生",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "蒙多医生"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13337",
+                    "label": "德莱厄斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "德莱厄斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13338",
+                    "label": "阿狸",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "阿狸"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13355",
+                    "label": "阿利斯塔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "阿利斯塔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13356",
+                    "label": "希维尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "希维尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13357",
+                    "label": "墨菲特",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "墨菲特"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13475",
+                    "label": "维克托",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "维克托"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "13476",
+                    "label": "萨科",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "萨科"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopHeroCost4": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14330",
+                    "label": "芸阿娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "芸阿娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14331",
+                    "label": "永恩",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "永恩"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14332",
+                    "label": "孙悟空",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "孙悟空"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14333",
+                    "label": "沃里克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "沃里克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14334",
+                    "label": "维迦",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "维迦"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14335",
+                    "label": "塔里克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "塔里克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14336",
+                    "label": "斯维因",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "斯维因"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14337",
+                    "label": "斯卡纳",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "斯卡纳"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14338",
+                    "label": "辛吉德",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "辛吉德"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14339",
+                    "label": "萨勒芬妮",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "萨勒芬妮"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14340",
+                    "label": "峡谷先锋",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "峡谷先锋"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14341",
+                    "label": "雷克顿",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "雷克顿"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14342",
+                    "label": "奈德丽",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "奈德丽"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14343",
+                    "label": "内瑟斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "内瑟斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14344",
+                    "label": "厄运小姐",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "厄运小姐"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14345",
+                    "label": "拉克丝",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "拉克丝"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14346",
+                    "label": "丽桑卓",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "丽桑卓"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14347",
+                    "label": "卡莉丝塔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "卡莉丝塔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14349",
+                    "label": "盖伦",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "盖伦"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14350",
+                    "label": "菲兹",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "菲兹"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14351",
+                    "label": "黛安娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "黛安娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14352",
+                    "label": "布隆",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "布隆"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14353",
+                    "label": "卑尔维斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "卑尔维斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14354",
+                    "label": "安蓓萨",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "安蓓萨"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14360",
+                    "label": "卡莎",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "卡莎"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14364",
+                    "label": "库奇",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "库奇"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14366",
+                    "label": "伊莉丝",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "伊莉丝"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14368",
+                    "label": "凯隐",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "凯隐"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14369",
+                    "label": "努努和威朗普",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "努努和威朗普"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "14800",
+                    "label": "伊泽瑞尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "伊泽瑞尔"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopHeroCost5": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15270",
+                    "label": "基兰",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "基兰"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15271",
+                    "label": "吉格斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "吉格斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15272",
+                    "label": "泽拉斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "泽拉斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15273",
+                    "label": "沃利贝尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "沃利贝尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15274",
+                    "label": "锤石",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "锤石"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15275",
+                    "label": "海克斯霸龙",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "海克斯霸龙"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15276",
+                    "label": "塔姆",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "塔姆"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15278",
+                    "label": "希瓦娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "希瓦娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15279",
+                    "label": "瑟提",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "瑟提"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15281",
+                    "label": "奥恩",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "奥恩"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15282",
+                    "label": "梅尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "梅尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15284",
+                    "label": "千珏",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "千珏"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15285",
+                    "label": "加里奥",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "加里奥"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15287",
+                    "label": "费德提克",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "费德提克"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15290",
+                    "label": "阿兹尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "阿兹尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15292",
+                    "label": "安妮",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "安妮"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15296",
+                    "label": "亚托克斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "亚托克斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15396",
+                    "label": "彗",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "彗"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15397",
+                    "label": "卢锡安与赛娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "卢锡安与赛娜"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15401",
+                    "label": "艾瑞莉娅",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "艾瑞莉娅"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15402",
+                    "label": "杰斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "杰斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15404",
+                    "label": "易",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "易"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15405",
+                    "label": "凯尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "凯尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15412",
+                    "label": "阿木木",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "阿木木"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15413",
+                    "label": "迦娜",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "迦娜"
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopHeroCost7": {
+            "type": "select",
+            "label": "弈子名称",
+            "default_case": "未选择",
+            "cases": [
+                {
+                    "name": "未选择",
+                    "label": "请选择弈子",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15277",
+                    "label": "塞拉斯",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "塞拉斯"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15280",
+                    "label": "瑞兹",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "瑞兹"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15288",
+                    "label": "岩宝",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "岩宝"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15289",
+                    "label": "纳什男爵",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "纳什男爵"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15291",
+                    "label": "奥瑞利安·索尔",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "奥瑞利安·索尔"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15304",
+                    "label": "亚恒",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "亚恒"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15400",
+                    "label": "远古巨龙",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "远古巨龙"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15403",
+                    "label": "莫德凯撒",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "莫德凯撒"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "15410",
+                    "label": "斯莫德",
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": "斯莫德"
+                            }
+                        }
+                    }
+                }
+            ]
+        }
+    }
+}

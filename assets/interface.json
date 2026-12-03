@@ -37,6 +37,159 @@
             "controller": [
                 "MuMu"
             ]
+        },
+        {
+            "name": "商店识别测试",
+            "entry": "ShopOCRTest",
+            "description": "由用户在对局中运行，读取当前金币、等级，再从左到右逐槽读取五个英雄的名字和对应费用。单项无法识别时保留截图并继续，日志按第 1～5 槽标注结果。",
+            "controller": [
+                "MuMu"
+            ],
+            "option": [
+                "ShopOCRMode"
+            ]
+        },
+        {
+            "name": "定额搜牌购买",
+            "entry": "BudgetShop",
+            "description": "用户在对局中打开弈子商店后运行。可手动填写英雄名，或先选择费用再选择名字。预算包含刷新和买牌费用，数量指本次新增买入的张数。先买当前页的目标，再刷新；达到数量、预算不足或操作结果无法确认时停止。",
+            "controller": [
+                "MuMu"
+            ],
+            "option": [
+                "BudgetShopMode"
+            ]
         }
+    ],
+    "option": {
+        "ShopOCRMode": {
+            "type": "select",
+            "label": "当前对局模式",
+            "default_case": "大橘大利",
+            "cases": [
+                {
+                    "name": "大橘大利",
+                    "pipeline_override": {
+                        "ShopOCRTest": {
+                            "next": [
+                                "CheckShopOCRScreen"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopMode": {
+            "type": "select",
+            "label": "当前对局模式",
+            "default_case": "大橘大利",
+            "cases": [
+                {
+                    "name": "大橘大利",
+                    "option": [
+                        "BudgetShopTargetMethod",
+                        "BudgetShopParameters"
+                    ]
+                }
+            ]
+        },
+        "BudgetShopTargetMethod": {
+            "type": "select",
+            "label": "弈子指定方式",
+            "default_case": "手动填写",
+            "cases": [
+                {
+                    "name": "手动填写",
+                    "option": [
+                        "BudgetShopManualTarget"
+                    ],
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "按费用选择",
+                    "option": [
+                        "BudgetShopCost"
+                    ],
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopManualTarget": {
+            "type": "input",
+            "label": "填写弈子名称",
+            "inputs": [
+                {
+                    "name": "target_name",
+                    "label": "目标弈子完整名称",
+                    "description": "填写游戏内显示的英雄完整名称，例如巴德，不填简称。",
+                    "default": "",
+                    "pipeline_type": "string",
+                    "verify": "^\\S.{0,31}$",
+                    "pattern_msg": "请填写 1～32 个字符的英雄正式名称"
+                }
+            ],
+            "pipeline_override": {
+                "BudgetShop": {
+                    "attach": {
+                        "target_name": "{target_name}"
+                    }
+                }
+            }
+        },
+        "BudgetShopParameters": {
+            "type": "input",
+            "label": "搜牌购买设置",
+            "inputs": [
+                {
+                    "name": "budget",
+                    "label": "金币预算（刷新和购买合计）",
+                    "default": "20",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,3}|10000)$",
+                    "pattern_msg": "请输入 0～10000 的整数"
+                },
+                {
+                    "name": "quantity",
+                    "label": "本次新增购买数量",
+                    "description": "买入一张计一次；不计算启动前已有数量和合成后的棋子数。",
+                    "default": "1",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9][0-9]{0,2}$",
+                    "pattern_msg": "请输入 1～999 的整数"
+                }
+            ],
+            "pipeline_override": {
+                "BudgetShop": {
+                    "custom_action_param": {
+                        "operation": "begin",
+                        "mode": "大橘大利",
+                        "budget": "{budget}",
+                        "quantity": "{quantity}"
+                    }
+                }
+            }
+        }
+    },
+    "agent": {
+        "child_exec": "python",
+        "child_args": [
+            "-u",
+            "../agent/main.py"
+        ]
+    },
+    "import": [
+        "options/budget_shop_heroes.json"
     ]
 }
