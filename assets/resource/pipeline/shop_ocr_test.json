@@ -1,0 +1,411 @@
+{
+    "ShopOCRTest": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "next": [
+            "CheckShopOCRScreen"
+        ],
+        "timeout": 3000,
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "CheckShopOCRScreen": {
+        "recognition": "And",
+        "all_of": [
+            {
+                "recognition": "OCR",
+                "roi": [236, 661, 46, 22],
+                "only_rec": true,
+                "expected": ["^刷新$"],
+                "threshold": 0.85
+            },
+            {
+                "recognition": "OCR",
+                "roi": [236, 606, 80, 22],
+                "only_rec": true,
+                "expected": ["^购买经验$"],
+                "threshold": 0.85
+            }
+        ],
+        "action": "DoNothing",
+        "next": [
+            "ReadShopOCRGold"
+        ],
+        "timeout": 3000,
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRGold": {
+        "recognition": "OCR",
+        "roi": [619, 559, 49, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "金币 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRLevel"
+        ],
+        "timeout": 3000,
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRLevel": {
+        "recognition": "OCR",
+        "roi": [228, 558, 50, 25],
+        "only_rec": true,
+        "expected": ["^[0-9]+级$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "等级 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot1Name",
+            "ShopOCRSlot1Name_无法识别"
+        ],
+        "timeout": 3000,
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot1Name": {
+        "recognition": "OCR",
+        "roi": [365, 680, 92, 30],
+        "only_rec": false,
+        "expected": ["[一-龥]"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 1 槽英雄名称 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot1Price",
+            "ShopOCRSlot1Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot1Name_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 1 槽英雄名称无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot1Price",
+            "ShopOCRSlot1Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot1Price": {
+        "recognition": "OCR",
+        "roi": [470, 684, 20, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 1 槽英雄费用 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot2Name",
+            "ShopOCRSlot2Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot1Price_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 1 槽英雄费用无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot2Name",
+            "ShopOCRSlot2Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot2Name": {
+        "recognition": "OCR",
+        "roi": [504, 680, 92, 30],
+        "only_rec": false,
+        "expected": ["[一-龥]"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 2 槽英雄名称 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot2Price",
+            "ShopOCRSlot2Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot2Name_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 2 槽英雄名称无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot2Price",
+            "ShopOCRSlot2Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot2Price": {
+        "recognition": "OCR",
+        "roi": [609, 684, 20, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 2 槽英雄费用 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot3Name",
+            "ShopOCRSlot3Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot2Price_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 2 槽英雄费用无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot3Name",
+            "ShopOCRSlot3Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot3Name": {
+        "recognition": "OCR",
+        "roi": [643, 680, 92, 30],
+        "only_rec": false,
+        "expected": ["[一-龥]"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 3 槽英雄名称 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot3Price",
+            "ShopOCRSlot3Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot3Name_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 3 槽英雄名称无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot3Price",
+            "ShopOCRSlot3Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot3Price": {
+        "recognition": "OCR",
+        "roi": [748, 684, 20, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 3 槽英雄费用 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot4Name",
+            "ShopOCRSlot4Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot3Price_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 3 槽英雄费用无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot4Name",
+            "ShopOCRSlot4Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot4Name": {
+        "recognition": "OCR",
+        "roi": [782, 680, 92, 30],
+        "only_rec": false,
+        "expected": ["[一-龥]"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 4 槽英雄名称 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot4Price",
+            "ShopOCRSlot4Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot4Name_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 4 槽英雄名称无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot4Price",
+            "ShopOCRSlot4Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot4Price": {
+        "recognition": "OCR",
+        "roi": [887, 684, 20, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 4 槽英雄费用 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot5Name",
+            "ShopOCRSlot5Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot4Price_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 4 槽英雄费用无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot5Name",
+            "ShopOCRSlot5Name_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot5Name": {
+        "recognition": "OCR",
+        "roi": [921, 680, 92, 30],
+        "only_rec": false,
+        "expected": ["[一-龥]"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 5 槽英雄名称 OCR：{reco_details}"
+        },
+        "next": [
+            "ReadShopOCRSlot5Price",
+            "ShopOCRSlot5Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot5Name_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 5 槽英雄名称无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ReadShopOCRSlot5Price",
+            "ShopOCRSlot5Price_无法识别"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ReadShopOCRSlot5Price": {
+        "recognition": "OCR",
+        "roi": [1026, 684, 20, 24],
+        "only_rec": true,
+        "expected": ["^[0-9]+$"],
+        "threshold": 0.85,
+        "action": "DoNothing",
+        "focus": {
+            "Node.Recognition.Succeeded": "第 5 槽英雄费用 OCR：{reco_details}"
+        },
+        "next": [
+            "ShopOCRDone"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRSlot5Price_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "第 5 槽英雄费用无法识别（该槽也可能为空），已保存截图，继续读取后续字段。"
+        },
+        "next": [
+            "ShopOCRDone"
+        ],
+        "on_error": [
+            "ShopOCR_无法识别"
+        ]
+    },
+    "ShopOCRDone": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "focus": {
+            "Node.Action.Succeeded": "第 1～5 槽的名称和费用已分别读取，请核对对应卡槽的 OCR 结果；未识别项见日志及截图。"
+        },
+        "next": []
+    },
+    "ShopOCR_无法识别": {
+        "recognition": "DirectHit",
+        "action": "Screencap",
+        "focus": {
+            "Node.Action.Succeeded": "商店或部分字段无法识别，已保存带 _无法识别 后缀的截图，详细结果见日志。"
+        },
+        "next": []
+    }
+}
