@@ -15,7 +15,7 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "start_game.png",
+                "template": "其他_开始界面_开始游戏_button.png",
                 "roi": [0, 560, 0, 100],
                 "threshold": 0.9
             },
@@ -51,7 +51,7 @@
     },
     "ConfirmLobby": {
         "recognition": "TemplateMatch",
-        "template": "lobby_shop.png",
+        "template": "其他_大厅_商城_button.png",
         "roi": [0, 215, 145, 100],
         "threshold": 0.9,
         "action": "DoNothing",
@@ -63,7 +63,7 @@
     },
     "OpenLobbyShop": {
         "recognition": "TemplateMatch",
-        "template": "lobby_shop.png",
+        "template": "其他_大厅_商城_button.png",
         "roi": [0, 215, 145, 100],
         "threshold": 0.9,
         "action": "Click",
@@ -93,8 +93,8 @@
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_items_title.png",
-                    "shop_items_title_alternate.png"
+                    "其他_商城_道具_title.png",
+                    "其他_商城_道具_title_alt01.png"
                 ],
                 "roi": [39, 534, 62, 43],
                 "threshold": 0.88
@@ -102,8 +102,8 @@
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_back.png",
-                    "shop_back_alternate.png"
+                    "其他_商城_返回_button.png",
+                    "其他_商城_返回_button_alt01.png"
                 ],
                 "roi": [0, 5, 53, 52],
                 "threshold": 0.88
@@ -135,15 +135,15 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "shop_items_default_sort.png",
+                "template": "其他_商城_默认排序_button.png",
                 "roi": [191, 7, 136, 49],
                 "threshold": 0.94
             },
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_back.png",
-                    "shop_back_alternate.png"
+                    "其他_商城_返回_button.png",
+                    "其他_商城_返回_button_alt01.png"
                 ],
                 "roi": [0, 5, 53, 52],
                 "threshold": 0.88
@@ -165,13 +165,13 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_card.png",
+                "template": "其他_商城_每日免费礼包列表_title.png",
                 "roi": [215, 165, 134, 26],
                 "threshold": 0.94
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_zero_price.png",
+                "template": "其他_商城_每日免费礼包_price.png",
                 "roi": [214, 185, 134, 25],
                 "threshold": 0.97
             }
@@ -201,25 +201,25 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_buy.png",
+                "template": "其他_商城_每日免费礼包购买_button.png",
                 "roi": [1082, 633, 176, 68],
                 "threshold": 0.95
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_card.png",
+                "template": "其他_商城_每日免费礼包列表_title.png",
                 "roi": [215, 165, 134, 26],
                 "threshold": 0.94
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_zero_price.png",
+                "template": "其他_商城_每日免费礼包_price.png",
                 "roi": [214, 185, 134, 25],
                 "threshold": 0.97
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_details.png",
+                "template": "其他_商城_每日免费礼包详情_title.png",
                 "roi": [1085, 72, 174, 45],
                 "threshold": 0.95
             }
@@ -249,13 +249,13 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_confirm_zero.png",
+                "template": "其他_购买确认_每日免费礼包_price.png",
                 "roi": [918, 532, 99, 51],
                 "threshold": 0.99
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_confirm_title.png",
+                "template": "其他_购买确认_每日免费礼包_title.png",
                 "roi": [209, 121, 249, 48],
                 "threshold": 0.95
             }
@@ -285,13 +285,13 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_reward_ok.png",
+                "template": "其他_奖励弹窗_确定_button.png",
                 "roi": [545, 630, 179, 72],
                 "threshold": 0.95
             },
             {
                 "recognition": "TemplateMatch",
-                "template": "daily_free_gift_reward.png",
+                "template": "其他_奖励弹窗_恭喜获得_title.png",
                 "roi": [541, 15, 182, 65],
                 "threshold": 0.94
             }
@@ -321,15 +321,15 @@
         "all_of": [
             {
                 "recognition": "TemplateMatch",
-                "template": "shop_items_default_sort.png",
+                "template": "其他_商城_默认排序_button.png",
                 "roi": [191, 7, 136, 49],
                 "threshold": 0.94
             },
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_back.png",
-                    "shop_back_alternate.png"
+                    "其他_商城_返回_button.png",
+                    "其他_商城_返回_button_alt01.png"
                 ],
                 "roi": [0, 5, 53, 52],
                 "threshold": 0.88
@@ -351,8 +351,8 @@
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_back.png",
-                    "shop_back_alternate.png"
+                    "其他_商城_返回_button.png",
+                    "其他_商城_返回_button_alt01.png"
                 ],
                 "roi": [0, 5, 53, 52],
                 "threshold": 0.88
@@ -360,8 +360,8 @@
             {
                 "recognition": "TemplateMatch",
                 "template": [
-                    "shop_items_title.png",
-                    "shop_items_title_alternate.png"
+                    "其他_商城_道具_title.png",
+                    "其他_商城_道具_title_alt01.png"
                 ],
                 "roi": [39, 534, 62, 43],
                 "threshold": 0.88
@@ -389,7 +389,7 @@
     },
     "ConfirmReturnedLobby": {
         "recognition": "TemplateMatch",
-        "template": "lobby_shop.png",
+        "template": "其他_大厅_商城_button.png",
         "roi": [0, 215, 145, 100],
         "threshold": 0.9,
         "action": "DoNothing",
