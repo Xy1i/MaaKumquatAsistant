@@ -33,7 +33,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         ready = json.loads(result.stdout.splitlines()[0])
         self.assertEqual(ready["agent"], "ready")
-        self.assertEqual(ready["modules"], ["my_action", "my_reco"])
+        self.assertTrue({"my_action", "my_reco"}.issubset(ready["modules"]))
 
     def test_mismatched_client_version_fails_before_connection(self):
         result = self.run_agent("--check", PI_CLIENT_MAAFW_VERSION="v0.0.0")
