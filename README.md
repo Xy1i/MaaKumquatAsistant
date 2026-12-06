@@ -75,6 +75,8 @@ cd MaaKumquatAsistant
 
 提交改动前，请阅读 [PR 规范](docs/zh_cn/develop/pull_request_guidelines.md)，其中包含分支命名、提交格式、PR 检查和合并流程。
 
+编写任务时遵守 [任务撰写约定](docs/zh_cn/develop/task_writing_guidelines.md)，新增 PNG 遵守 [图片命名规范](docs/zh_cn/assets-READEME.md)。
+
 MaaFramework 的接口和任务流水线说明可查阅 [官方开发文档](https://maafw.com/docs/1.1-QuickStarted/)。
 
 ## 许可证与鸣谢
