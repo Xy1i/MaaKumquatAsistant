@@ -1,0 +1,210 @@
+{
+    "BudgetShop": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "begin",
+            "mode": "大橘大利",
+            "target_name": "",
+            "budget": 20,
+            "quantity": 1,
+            "max_seconds": 120,
+            "max_actions": 200
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "BudgetShopRead"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "BudgetShopRead": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "read"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "BudgetShopEvaluate"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "BudgetShopEvaluate": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "evaluate"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "BudgetShopBuy",
+            "BudgetShopRefresh",
+            "BudgetShopDone"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "BudgetShopBuy": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "buy"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "buy"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "WaitForBudgetShopVerification"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "BudgetShopRefresh": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "refresh"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "refresh"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "WaitForBudgetShopVerification"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "WaitForBudgetShopVerification": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 500,
+        "next": [
+            "BudgetShopVerify"
+        ]
+    },
+    "BudgetShopVerify": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "verify"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "WaitForBudgetShopSettlement",
+            "BudgetShopContinue",
+            "BudgetShopDone"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "WaitForBudgetShopSettlement": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "settling"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 300,
+        "next": [
+            "BudgetShopVerify"
+        ]
+    },
+    "BudgetShopContinue": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "continue"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "BudgetShopRead"
+        ]
+    },
+    "BudgetShopDone": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "done"
+        },
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "finish"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "on_error": [
+            "BudgetShopFailed"
+        ],
+        "focus": {
+            "Node.Action.Succeeded": "定额搜牌完成"
+        }
+    },
+    "BudgetShopFailed": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "failed"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "focus": {
+            "Node.Action.Failed": "定额搜牌失败"
+        }
+    },
+    "ShopOCRTest": {
+        "recognition": "DirectHit",
+        "action": "Custom",
+        "custom_action": "budget_shop",
+        "custom_action_param": {
+            "operation": "inspect",
+            "mode": "大橘大利"
+        },
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "ShopOCRDone"
+        ],
+        "on_error": [
+            "BudgetShopFailed"
+        ]
+    },
+    "ShopOCRDone": {
+        "recognition": "DirectHit",
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "focus": {
+            "Node.Action.Succeeded": "商店识别完成"
+        }
+    }
+}

@@ -1,0 +1,302 @@
+"""普通 OCR 读取商店：每次读取完整五槽名称和实际价格。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+import math
+import re
+import time
+from typing import Any, Mapping
+
+import numpy as np
+
+from shop_overlay import selection_overlay
+from shop_state import Rect, ShopOffer, ShopSnapshot, normalize_name, parse_integer
+
+
+DEFAULT_ROIS: dict[str, Rect] = {
+    "gold": (619, 559, 49, 24),
+    "level": (228, 558, 50, 25),
+    "stage": (400, 0, 450, 42),
+    "refresh_cost": (248, 683, 30, 26),
+    "free_refreshes": (292, 664, 18, 15),
+    "refresh_label": (236, 661, 46, 22),
+    "experience_label": (236, 606, 80, 22),
+}
+STAGE_PATTERN = r"^\s*[1-9][0-9]?\s*[-－—–]\s*[1-9][0-9]?\s*$"
+
+
+def _rect(value: object) -> Rect:
+    if (not isinstance(value, (list, tuple)) or len(value) != 4
+            or any(isinstance(item, bool) or not isinstance(item, int) for item in value)):
+        raise ValueError("识别区域必须是四个整数")
+    x, y, width, height = value
+    if min(x, y) < 0 or min(width, height) <= 0:
+        raise ValueError("识别区域无效")
+    return x, y, width, height
+
+
+@dataclass(frozen=True)
+class ShopLayout:
+    width: int = 1266
+    height: int = 720
+    rois: Mapping[str, Rect] = field(default_factory=lambda: dict(DEFAULT_ROIS))
+    card_boxes: tuple[Rect, ...] = tuple((359 + i * 139, 600, 134, 111) for i in range(5))
+    name_boxes: tuple[Rect, ...] = tuple((365 + i * 139, 680, 92, 30) for i in range(5))
+    price_boxes: tuple[Rect, ...] = tuple((470 + i * 139, 684, 20, 24) for i in range(5))
+    refresh_point: tuple[int, int] = (316, 685)
+
+    @classmethod
+    def from_mapping(cls, value: Mapping[str, Any] | None) -> "ShopLayout":
+        if value is None:
+            return cls()
+        if not isinstance(value, Mapping):
+            raise ValueError("layout 必须是对象")
+        width, height = value.get("width", 1266), value.get("height", 720)
+        if any(isinstance(item, bool) or not isinstance(item, int) or item <= 0
+               for item in (width, height)):
+            raise ValueError("布局基准宽高必须为正整数")
+        updates = value.get("rois", {})
+        if not isinstance(updates, Mapping) or set(updates) - set(DEFAULT_ROIS):
+            raise ValueError("布局包含未知识别区域")
+        rois = dict(DEFAULT_ROIS)
+        rois.update({key: _rect(box) for key, box in updates.items()})
+        arguments: dict[str, Any] = {"width": width, "height": height, "rois": rois}
+        for name in ("card_boxes", "name_boxes", "price_boxes"):
+            if name in value:
+                boxes = value[name]
+                if not isinstance(boxes, (list, tuple)) or len(boxes) != 5:
+                    raise ValueError(f"{name} 必须包含五个卡槽")
+                arguments[name] = tuple(_rect(box) for box in boxes)
+        if "refresh_point" in value:
+            point = value["refresh_point"]
+            if (not isinstance(point, (list, tuple)) or len(point) != 2
+                    or any(isinstance(item, bool) or not isinstance(item, int) or item < 0
+                           for item in point)):
+                raise ValueError("刷新坐标必须是两个非负整数")
+            if point[0] >= width or point[1] >= height:
+                raise ValueError("刷新坐标超出布局基准范围")
+            arguments["refresh_point"] = tuple(point)
+        return cls(**arguments)
+
+    def scale_rect(self, rect: Rect, image: np.ndarray) -> Rect:
+        height, width = image.shape[:2]
+        x, y, rw, rh = rect
+        result = (round(x * width / self.width), round(y * height / self.height),
+                  max(1, round(rw * width / self.width)), max(1, round(rh * height / self.height)))
+        if min(result[:2]) < 0 or result[0] + result[2] > width or result[1] + result[3] > height:
+            raise ValueError("识别区域超出截图")
+        return result
+
+    def roi(self, key: str, image: np.ndarray) -> Rect:
+        return self.scale_rect(self.rois[key], image)
+
+    def refresh_center(self, image: np.ndarray) -> tuple[int, int]:
+        height, width = image.shape[:2]
+        x = round(self.refresh_point[0] * width / self.width)
+        y = round(self.refresh_point[1] * height / self.height)
+        if not 0 <= x < width or not 0 <= y < height:
+            raise ValueError("刷新坐标超出截图")
+        return x, y
+
+
+@dataclass(frozen=True)
+class OCRText:
+    text: str = ""
+    score: float = 0.0
+    box: Rect | None = None
+    valid: bool = False
+    has_text: bool = False
+    read_succeeded: bool = True
+
+
+class ShopReader:
+    def __init__(self, context: Any, layout: ShopLayout | None = None, min_score: float = 0.85):
+        if isinstance(min_score, bool) or not isinstance(min_score, (int, float)) or not 0.85 <= min_score <= 1:
+            raise ValueError("OCR 最低可信度必须在 0.85 到 1 之间")
+        self.context = context
+        self.layout = layout or ShopLayout()
+        self.min_score = min_score
+        self.last_image: np.ndarray | None = None
+        self.last_reads: dict[str, OCRText] = {}
+        self.read_gold = True
+        self._captured_at = 0.0
+
+    def capture(self) -> np.ndarray:
+        captured_at = time.monotonic()
+        job = self.context.tasker.controller.post_screencap()
+        job.wait()
+        image = job.get()
+        self._validate_image(image)
+        self.last_image, self._captured_at = image, captured_at
+        return image
+
+    @staticmethod
+    def _validate_image(image: Any) -> None:
+        if (not isinstance(image, np.ndarray) or image.dtype != np.uint8
+                or image.ndim != 3 or image.shape[2] not in (3, 4) or image.size == 0):
+            raise ValueError("截图必须是非空的 uint8 彩色图像")
+
+    def _run_ocr(self, image: np.ndarray, roi: Rect, *, only_rec: bool, expected: str | None = None):
+        params = {"recognition": "OCR", "roi": list(roi),
+                  "only_rec": only_rec, "threshold": self.min_score}
+        if expected is not None:
+            params["expected"] = [expected]
+        return self.context.run_recognition("ShopReadText", image, pipeline_override={"ShopReadText": params})
+
+    def _result(self, text: Any, score: Any, box: Any, roi: Rect) -> OCRText:
+        has_text = isinstance(text, str) and bool(text.strip())
+        if (not isinstance(text, str) or not text.strip() or isinstance(score, bool)
+                or not isinstance(score, (int, float)) or not math.isfinite(score)
+                or not self.min_score <= score <= 1):
+            return OCRText(has_text=has_text)
+        try:
+            rectangle = _rect(box)
+        except ValueError:
+            return OCRText(has_text=has_text)
+        x, y, width, height = rectangle
+        rx, ry, rw, rh = roi
+        if x < rx or y < ry or x + width > rx + rw or y + height > ry + rh:
+            return OCRText(has_text=has_text)
+        return OCRText(text, float(score), rectangle, True, has_text)
+
+    @staticmethod
+    def _has_text(detail: Any) -> bool:
+        """低分或未命中 expected 的文字也会阻止卡槽被判为空。"""
+        best = getattr(detail, "best_result", None)
+        text = getattr(best, "text", None)
+        if isinstance(text, str) and text.strip():
+            return True
+        raw = getattr(detail, "raw_detail", None)
+        choices = raw.get("all", []) if isinstance(raw, dict) else []
+        return isinstance(choices, list) and any(
+            isinstance(item, dict) and isinstance(item.get("text"), str) and item["text"].strip()
+            for item in choices
+        )
+
+    @staticmethod
+    def _read_succeeded(detail: Any, roi: Rect) -> bool:
+        if detail is None or not isinstance(getattr(detail, "hit", None), bool):
+            return False
+        if detail.hit:
+            text = getattr(getattr(detail, "best_result", None), "text", None)
+            return isinstance(text, str) and bool(text.strip())
+        raw = getattr(detail, "raw_detail", None)
+        choices = raw.get("all") if isinstance(raw, dict) else None
+        # only_rec 的空白区域会返回 text=""、score=0 的合法候选。
+        # 缺结果/字段与这种结构完整的“无字”结果需要分开。
+        if not isinstance(choices, list):
+            return False
+        rx, ry, rw, rh = roi
+        for item in choices:
+            if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+                return False
+            score = item.get("score")
+            if (isinstance(score, bool) or not isinstance(score, (int, float))
+                    or not math.isfinite(score) or not 0 <= score <= 1):
+                return False
+            try:
+                x, y, width, height = _rect(item.get("box"))
+            except ValueError:
+                return False
+            if x < rx or y < ry or x + width > rx + rw or y + height > ry + rh:
+                return False
+        return True
+
+    def read_text(self, image: np.ndarray, roi: Rect, *, only_rec: bool = True,
+                  expected: str | None = None) -> OCRText:
+        detail = self._run_ocr(image, roi, only_rec=only_rec, expected=expected)
+        has_text = self._has_text(detail)
+        if not self._read_succeeded(detail, roi):
+            return OCRText(has_text=has_text, read_succeeded=False)
+        if not detail.hit:
+            return OCRText(has_text=has_text)
+        result = detail.best_result
+        value = self._result(getattr(result, "text", None), getattr(result, "score", None),
+                             getattr(result, "box", None), roi)
+        if expected is not None and not re.search(expected, value.text):
+            return OCRText(has_text=has_text or value.has_text)
+        return OCRText(value.text, value.score, value.box, value.valid, has_text or value.has_text)
+
+    def read_stage(self, image: np.ndarray, roi: Rect) -> OCRText:
+        detail = self._run_ocr(image, roi, only_rec=False, expected=STAGE_PATTERN)
+        if not self._read_succeeded(detail, roi):
+            return OCRText(has_text=self._has_text(detail), read_succeeded=False)
+        if not detail.hit:
+            return OCRText()
+        raw = detail.raw_detail
+        choices = raw.get("all", []) if isinstance(raw, dict) else []
+        if not isinstance(choices, list):
+            return OCRText()
+        candidates = []
+        for result in choices:
+            if not isinstance(result, dict):
+                continue
+            value = self._result(result.get("text"), result.get("score"), result.get("box"), roi)
+            if not value.valid or not re.fullmatch(STAGE_PATTERN, value.text):
+                continue
+            text = normalize_name(value.text).replace("－", "-").replace("—", "-").replace("–", "-")
+            candidates.append(OCRText(text, value.score, value.box, True, True))
+        if len({candidate.text for candidate in candidates}) != 1:
+            return OCRText()
+        return max(candidates, key=lambda candidate: candidate.score)
+
+    @staticmethod
+    def _empty_card(image: np.ndarray, box: Rect) -> bool:
+        x, y, width, height = box
+        inside = image[y + height // 8:y + height * 7 // 8, x + width // 8:x + width * 7 // 8, :3]
+        return bool(inside.size and np.mean(inside.max(axis=2) < 45) >= 0.97)
+
+    def read(self, image: np.ndarray | None = None) -> ShopSnapshot:
+        started_at = time.monotonic()
+        if image is None:
+            image = self.capture()
+        self._validate_image(image)
+        if image is not self.last_image:
+            self._captured_at = started_at
+        self.last_image = image
+        self.last_reads = {}
+        errors = []
+        def read(key: str, roi: Rect, *, only_rec: bool = True, expected: str | None = None) -> OCRText:
+            value = (self.read_stage(image, roi) if key == "stage"
+                     else self.read_text(image, roi, only_rec=only_rec, expected=expected))
+            self.last_reads[key] = value
+            return value
+        values = {}
+        for key in DEFAULT_ROIS:
+            if key == "gold" and not self.read_gold:
+                self.last_reads[key] = values[key] = OCRText()
+            else:
+                values[key] = read(key, self.layout.roi(key, image), only_rec=key != "refresh_cost")
+        gold = parse_integer(values["gold"].text) if values["gold"].valid else None
+        level_match = re.fullmatch(r"([0-9]{1,2})级", normalize_name(values["level"].text)) if values["level"].valid else None
+        level = int(level_match[1]) if level_match and 1 <= int(level_match[1]) <= 20 else None
+        stage = values["stage"].text if values["stage"].valid else None
+        fee = parse_integer(values["refresh_cost"].text, maximum=99) if values["refresh_cost"].valid else None
+        free = parse_integer(values["free_refreshes"].text, maximum=999) if values["free_refreshes"].valid else None
+        overlay = selection_overlay(image)
+        is_open = (not overlay and values["refresh_label"].valid and values["experience_label"].valid
+                   and normalize_name(values["refresh_label"].text) == "刷新"
+                   and normalize_name(values["experience_label"].text) == "购买经验")
+        if overlay:
+            errors.append("selection_overlay")
+        for key, value in (("gold", gold), ("level", level), ("stage", stage), ("refresh_cost", fee)):
+            if value is None and (key != "gold" or self.read_gold):
+                errors.append(f"unreadable_{key}")
+        cards = []
+        for index in range(5):
+            box = self.layout.scale_rect(self.layout.card_boxes[index], image)
+            name = read(f"hero_{index}", self.layout.scale_rect(self.layout.name_boxes[index], image),
+                        only_rec=False, expected="[一-龥]")
+            price = read(f"price_{index}", self.layout.scale_rect(self.layout.price_boxes[index], image))
+            amount = parse_integer(price.text, maximum=99) if price.valid else None
+            empty = bool(is_open and name.read_succeeded and price.read_succeeded
+                         and not name.valid and amount is None
+                         and not name.has_text and not price.has_text
+                         and self._empty_card(image, box))
+            if not empty and (not name.valid or amount is None):
+                errors.append(f"unreadable_slot_{index}")
+            cards.append(ShopOffer(index, normalize_name(name.text) if name.valid else "", amount,
+                                   box, empty, min(name.score, price.score)))
+        return ShopSnapshot(gold, level, stage, fee, free, tuple(cards), bool(is_open),
+                            tuple(errors), self._captured_at)

@@ -1,0 +1,3 @@
+# 打包时由运行接入代码匹配安装包的 MaaFramework 版本。
+maafw==5.16.1
+opencv-python-headless>=4.10,<5
