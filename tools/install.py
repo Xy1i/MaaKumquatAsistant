@@ -1,14 +1,16 @@
 from pathlib import Path
 
 import ctypes
+import importlib
 import os
 import platform
 import re
 import shutil
 import sys
+from typing import Any, cast
 
 try:
-    import jsonc
+    jsonc: Any = importlib.import_module("jsonc")
 except ModuleNotFoundError as e:
     raise ImportError(
         "Missing dependency 'json-with-comments' (imported as 'jsonc').\n"
@@ -125,7 +127,7 @@ def install_resource():
     )
 
     with open(install_path / "interface.json", "r", encoding="utf-8") as f:
-        interface = jsonc.load(f)
+        interface = cast(dict[str, Any], jsonc.load(f))
 
     interface["version"] = version
     if isinstance(interface.get("agent"), dict):
@@ -147,7 +149,7 @@ def install_chores():
     )
 
 
-def python_framework_version(native_version):
+def python_framework_version(native_version: str) -> str:
     """将下载的 Maa 版本转换成对应的 PyPI maafw 版本。"""
     match = re.fullmatch(r"v?(\d+\.\d+\.\d+)(?:-(alpha|beta|rc)\.?([0-9]+))?(?:\+[\w.-]+)?", native_version)
     if not match:
@@ -158,6 +160,10 @@ def python_framework_version(native_version):
 
 def agent_framework_version():
     """优先读 CI 保留的下载包名，跨平台打包时也不加载目标平台库。"""
+    resolved_version = os.environ.get("MAAFW_RESOLVED_VERSION")
+    if resolved_version:
+        python_framework_version(resolved_version)
+        return resolved_version
     archive_versions = {
         archive.name.removeprefix(f"MAA-{os_name}-{arch}-").removesuffix(".zip")
         for archive in (working_dir / "deps").glob(f"MAA-{os_name}-{arch}-*.zip")
