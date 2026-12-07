@@ -33,7 +33,7 @@ class AgentRuntimeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         ready = json.loads(result.stdout.splitlines()[0])
         self.assertEqual(ready["agent"], "ready")
-        self.assertTrue({"my_action", "my_reco", "shop_action"}.issubset(ready["modules"]))
+        self.assertTrue({"my_action", "shop_action"}.issubset(ready["modules"]))
 
     def test_mismatched_client_version_fails_before_connection(self):
         result = self.run_agent("--check", PI_CLIENT_MAAFW_VERSION="v0.0.0")
@@ -73,7 +73,6 @@ class AgentRuntimeTests(unittest.TestCase):
             try:
                 assert client.connect(), 'Agent connection failed'
                 assert 'click_target' in client.custom_action_list
-                assert 'find_smallest_number' in client.custom_recognition_list
                 assert 'budget_shop' in client.custom_action_list
                 assert 'budget_shop_branch' in client.custom_recognition_list
             finally:

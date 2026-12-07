@@ -1,10 +1,10 @@
 # Agent 运行接入
 
-Agent 是通用客户端启动的 Python 辅助程序。本次接入只准备运行环境，不新增游戏任务；截图测试和开始游戏仍使用原来的 pipeline。
+Agent 是通用客户端启动的 Python 辅助程序，负责注册自定义动作与识别器。截图测试和开始游戏仍使用原来的 pipeline。
 
 ## 启动路线
 
-`assets/interface.json` 的 `agent` 配置 → `python -u ../agent/main.py` → 核对 SDK 与原生库版本 → 注册已有的 `my_action`、`my_reco` 示例 → 等待客户端调用。
+`assets/interface.json` 的 `agent` 配置 → `python -u ../agent/main.py` → 核对 SDK 与原生库版本 → 导入 `my_action` 动作示例与 `shop_action` 搜牌模块，完成注册 → 等待客户端调用。
 
 这项配置对整个客户端生效，使用前需要安装 Python 3.10 或更新版本。源码依赖安装与自检：
 
