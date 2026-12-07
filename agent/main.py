@@ -63,6 +63,7 @@ def load_agent(native_dir: Path | None):
     # 导入时执行注册装饰器，供后续任务使用；这里无需直接访问模块。
     import my_action  # pyright: ignore[reportUnusedImport]
     import my_reco  # pyright: ignore[reportUnusedImport]
+    import shop_action  # pyright: ignore[reportUnusedImport]
 
     print(json.dumps({
         "agent": "ready",
@@ -70,7 +71,7 @@ def load_agent(native_dir: Path | None):
         "sdk_version": sdk_version,
         "native_version": native_version,
         "native_dir": str(native_dir) if native_dir else "maafw package/bin",
-        "modules": ["my_action", "my_reco"],
+        "modules": ["my_action", "my_reco", "shop_action"],
     }, ensure_ascii=False), flush=True)
     return AgentServer, Tasker
 
