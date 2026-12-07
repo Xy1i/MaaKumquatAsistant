@@ -126,5 +126,12 @@
                 }
             }
         }
+    },
+    "agent": {
+        "child_exec": "python",
+        "child_args": [
+            "-u",
+            "../agent/main.py"
+        ]
     }
 }

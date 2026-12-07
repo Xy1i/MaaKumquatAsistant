@@ -13,12 +13,13 @@
 | 商店识别测试 | 在当前对局读取金币、等级、回合及五槽英雄名字和实际价格，不点击 |
 | 定额搜牌购买 | 按手填英雄名、金币预算和新增购买数量购买或刷新，达到限制后停止 |
 
-开始游戏流程已通过资源检查和 JSON Schema 校验，重写后的实际点击、识别与领取效果仍需实机回归。新增的大橘大利基础搜牌任务需先完成下述 Agent 运行接入。
+开始游戏流程已通过资源检查和 JSON Schema 校验，重写后的实际点击、识别与领取效果仍需实机回归。新增的大橘大利基础搜牌任务通过 Python Agent 运行，使用前需安装下述依赖。
 
 ## 运行准备
 
 - Windows 系统。
 - 已安装 Node.js，终端中可以使用 `npm` 和 `npx`。
+- 已安装 Python 3.10 或更新版本。客户端会启动 Python Agent，首次运行前按下方说明安装依赖。
 - 已打开 MuMu 模拟器及金铲铲之战。
 - 使用开始游戏任务时，游戏停留在开始游戏界面或大厅。
 
@@ -28,6 +29,8 @@
 git clone https://github.com/Xy1i/MaaKumquatAsistant.git
 cd MaaKumquatAsistant
 ```
+
+运行源码前执行 `python -m pip install -r agent/requirements.txt`。下载的安装包使用包内的 `agent/requirements.txt`，使 Python SDK 与客户端的 MaaFramework 版本一致。Agent 启动配置对整个客户端生效；原有两个任务仍使用原来的 JSON 流程。检查与打包方式见 [Agent 运行接入](docs/zh_cn/develop/agent_runtime.md)。
 
 两个运行脚本使用 `maactl@0.5.0`，首次执行时需要联网下载运行依赖。
 
@@ -56,7 +59,7 @@ cd MaaKumquatAsistant
 
 开始游戏任务会进入商城道具页检查每日免费礼包，执行购买、确认和奖励弹窗确认，再返回大厅。每个点击步骤最多执行四次，包括首次点击和三次重试。
 
-搜牌任务依赖 [Agent 运行接入 PR #11](https://github.com/Xy1i/MaaKumquatAsistant/pull/11)。先合并运行接入并同步分支，再安装 `agent/requirements.txt`，按 [基础搜牌说明](docs/zh_cn/develop/budget_shop.md) 使用。本版遇到换回合、已标定选择遮罩或无法确认的画面时停止。
+运行搜牌任务前，安装 `agent/requirements.txt`，按 [基础搜牌说明](docs/zh_cn/develop/budget_shop.md) 使用。本版遇到换回合、已标定选择遮罩或无法确认的画面时停止。
 
 ## 查看日志和截图
 

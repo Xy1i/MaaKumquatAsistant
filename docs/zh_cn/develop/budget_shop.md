@@ -1,6 +1,6 @@
 # 基础定额搜牌
 
-本任务依赖 [Agent 运行接入 PR #11](https://github.com/Xy1i/MaaKumquatAsistant/pull/11)，该 PR 合并并同步到任务分支后，再使用通用客户端运行。当前仅支持大橘大利。
+本任务通过通用客户端启动的 Python Agent 运行，配置方式见 [Agent 运行接入](agent_runtime.md)。当前仅支持大橘大利。
 
 ## 运行
 
