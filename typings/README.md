@@ -9,3 +9,5 @@
 声明中引用的 `CustomAction`、`CustomRecognition`、`Controller`、`EventSink` 继续采用 SDK 源码里的类型标注。它们尚无标准声明文件，对应提示只在这两份声明文件中保留为警告，其他类型检查规则不变。通知中的 `details: dict[str, Any]` 与 SDK 的真实回调签名一致，内容由通知类型决定。
 
 使用这些模块的其他接口，或升级 MaaFw 时，应核对实际源码并补充声明。`.pyi` 会替代对应模块的类型信息，不能仅为消除提示而编造参数、返回值，或统一写成 `Any`。
+
+`onnxruntime/__init__.pyi` 只补充候选比对使用的 `SessionOptions`、`InferenceSession` 和输入名称接口，按本机 ONNX Runtime 1.24.4 核对。`run()` 的输出声明为 `Sequence[object]`，由调用代码检查它是否为预期的概率张量；这不是整个 ONNX Runtime 的完整声明。

@@ -18,16 +18,20 @@ from maa.tasker import TaskerEventSink
 
 from shop_state import ShopDecision, ShopLedger, ShopSettings, ShopSnapshot, normalize_name
 from shop_vision import ShopLayout, ShopReader
+from shop_name_matcher import CatalogueNameMatcher
 
 
 VERIFY_RETRIES = 3
 
 
-def hero_names(mode: str) -> frozenset[str]:
+def shop_resource_dir() -> Path:
     project = Path(__file__).resolve().parents[1]
     resource = project / "assets/resource"
-    if not resource.is_dir():
-        resource = project / "resource"
+    return resource if resource.is_dir() else project / "resource"
+
+
+def hero_names(mode: str) -> frozenset[str]:
+    resource = shop_resource_dir()
     with (resource / "catalogue" / f"{mode}_英雄.csv").open(encoding="utf-8-sig", newline="") as stream:
         names = frozenset(normalize_name(row["名称"]) for row in csv.DictReader(stream))
     if not names or "" in names:
@@ -113,7 +117,8 @@ def _observe(session: ShopSession, label: str) -> ShopSnapshot:
     snapshot = validate_names(session.reader.read(image), session.known)
     if snapshot.errors or not snapshot.is_open:
         label += "_无法识别"
-    session.event("观察", snapshot=asdict(snapshot), screenshot=session.frame(image, label))
+    session.event("观察", snapshot=asdict(snapshot), screenshot=session.frame(image, label),
+                  name_matches=getattr(session.reader, "last_name_matches", {}))
     if snapshot.is_open and session.ledger.initial_gold is None:
         session.ledger.initialize_gold(snapshot.gold)
         session.reader.read_gold = False
@@ -156,7 +161,8 @@ class BudgetShopAction(CustomAction):
                 known = hero_names(settings.mode)
                 if settings.target_name not in known:
                     raise ValueError("目标不在当前模式的英雄名单中")
-                reader = ShopReader(context, ShopLayout.from_mapping(params.get("layout")))
+                reader = ShopReader(context, ShopLayout.from_mapping(params.get("layout")),
+                                    name_matcher=CatalogueNameMatcher(shop_resource_dir(), settings.mode))
                 root = Path(os.environ.get("PI_USER_DATA_DIR") or Path(__file__).resolve().parents[1])
                 run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + f"_{task_id}"
                 log_dir = root / "debug/搜牌运行" / run_id
@@ -217,7 +223,7 @@ class BudgetShopAction(CustomAction):
         mode = params.get("mode", "大橘大利")
         if mode != "大橘大利":
             raise ValueError("当前仅支持大橘大利")
-        reader = ShopReader(context)
+        reader = ShopReader(context, name_matcher=CatalogueNameMatcher(shop_resource_dir(), mode))
         snapshot = validate_names(reader.read(), hero_names(mode))
         root = Path(os.environ.get("PI_USER_DATA_DIR") or Path(__file__).resolve().parents[1])
         directory = root / "debug/商店识别测试" / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -226,7 +232,8 @@ class BudgetShopAction(CustomAction):
         if not success:
             raise OSError("完整截图编码失败")
         image.tofile(directory / "商店.png")
-        (directory / "result.json").write_text(json.dumps(asdict(snapshot), ensure_ascii=False, indent=2), encoding="utf-8")
+        result = {**asdict(snapshot), "name_matches": getattr(reader, "last_name_matches", {})}
+        (directory / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
         offers = "；".join(f"第{card.slot + 1}槽：{'空槽' if card.empty else card.name or '无法识别'} / {card.price if card.price is not None else '?'}"
                           for card in snapshot.cards)
         message = f"金币 {snapshot.gold}，等级 {snapshot.level}，回合 {snapshot.stage}；{offers}"
