@@ -118,6 +118,9 @@ def install_resource():
         working_dir / "assets" / "interface.json",
         install_path,
     )
+    options_path = working_dir / "assets" / "options"
+    if options_path.is_dir():
+        shutil.copytree(options_path, install_path / "options", dirs_exist_ok=True)
 
     with open(install_path / "interface.json", "r", encoding="utf-8") as f:
         interface = cast(dict[str, Any], jsonc.load(f))

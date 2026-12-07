@@ -123,7 +123,7 @@ class SimulatedReader:
 
 class BudgetShopFlowTests(unittest.TestCase):
     def run_flow(self, controller, *, target="巴德", budget=20, quantity=1, stop_at=None, max_seconds=120,
-                 readonly=False):
+                 readonly=False, selected_target=None):
         global ACTIVE
         ACTIVE = controller
         shop_action.SESSIONS.clear()
@@ -145,6 +145,8 @@ class BudgetShopFlowTests(unittest.TestCase):
             "operation": "begin", "mode": "大橘大利", "target_name": target,
             "budget": budget, "quantity": quantity, "max_seconds": max_seconds,
         }}}
+        if selected_target is not None:
+            params["BudgetShop"]["attach"] = {"target_name": selected_target}
         with patch.object(shop_action, "ShopReader", SimulatedReader), \
              patch.dict(os.environ, {"PI_USER_DATA_DIR": str(directory)}), \
              contextlib.redirect_stdout(io.StringIO()):
@@ -173,6 +175,25 @@ class BudgetShopFlowTests(unittest.TestCase):
         self.assertEqual((events[-1]["spent"], events[-1]["bought"]), (6, 2))
         self.assertEqual(controller.gold_reads, [20])
         self.assertGreaterEqual(len(list((directory / "debug/搜牌运行").glob("*/*.png"))), 7)
+
+    def test_dropdown_target_runs_the_existing_purchase_flow(self) -> None:
+        controller = SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]])
+        success, events, _ = self.run_flow(controller, target="", selected_target="巴德", budget=2)
+        self.assertTrue(success)
+        self.assertEqual((len(controller.inputs), events[-1]["spent"], events[-1]["bought"]), (1, 2, 1))
+
+    def test_current_dropdown_target_wins_over_an_old_parameter(self) -> None:
+        controller = SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]])
+        success, events, _ = self.run_flow(controller, target="提莫", selected_target="巴德", budget=2)
+        self.assertTrue(success)
+        self.assertEqual(events[0]["settings"]["target_name"], "巴德")
+        self.assertEqual(len(controller.inputs), 1)
+
+    def test_unselected_placeholder_clears_an_old_target_before_capture(self) -> None:
+        controller = SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]])
+        success, _, _ = self.run_flow(controller, selected_target="")
+        self.assertFalse(success)
+        self.assertEqual((controller.inputs, controller.capture_count), ([], 0))
 
     def test_free_refresh_and_actual_six_gold_purchase(self):
         controller = SimulatedShop(OTHER_PAGE, fee=0, gold=6,
