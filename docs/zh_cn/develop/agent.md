@@ -38,7 +38,7 @@ _（本篇为编写基础指引，仅介绍 custom recognition 和 custom action
 
 ## 内容编写
 
-本文将围绕仓库中附带的一个简单的 [demo](/agent) 示例进行讲解。
+本文使用 [shop_action.py](../../../agent/shop_action.py) 中的自定义识别和 [my_action.py](../../../agent/my_action.py) 中的动作示例进行讲解。
 
 在开始前，请确保你已经安装了 Python 依赖。
 
@@ -53,50 +53,37 @@ pip install MaaFw
 
 #### 基本结构
 
-完整内容请参考 [my_reco.py](/agent/my_reco.py)。
+实际例子见 [shop_action.py](../../../agent/shop_action.py) 中的 `BudgetShopBranch`。它根据当前搜牌会话的 `route`，判断是否进入指定分支。
 
 ```python
+import json
+
 from maa.agent.agent_server import AgentServer
 from maa.custom_recognition import CustomRecognition
-from maa.context import Context
-# 如果 VSCode 在这里报错了说明你没仔细看上一步
 
 
-@AgentServer.custom_recognition("find_smallest_number")  # 注册识别方法
-class SmallestNumberRecognition(CustomRecognition):
-    def analyze(
-        self,
-        context: Context,
-        argv: CustomRecognition.AnalyzeArg,
-    ) -> CustomRecognition.AnalyzeResult:
-
-        # dosomething...
-
+# 以下节选自 shop_action.py；SESSIONS 是该模块中保存任务会话的字典。
+@AgentServer.custom_recognition("budget_shop_branch")
+class BudgetShopBranch(CustomRecognition):
+    def analyze(self, context, argv):
+        session = SESSIONS.get(argv.task_detail.task_id)
+        branch = json.loads(argv.custom_recognition_param or "{}").get("branch")
+        hit = session is not None and session.route == branch
         return CustomRecognition.AnalyzeResult(
-            box=(0, 0, 100, 100),  # 传回识别到的区域
-            detail={"message": "Hello World!"},
-        )
-        # 或传回 None 表示识别失败
-        # return CustomRecognition.AnalyzeResult(
-        #     box=None, detail={"message": "World not found!"}
-        # )
+            box=(0, 0, 1, 1), detail={"branch": branch}
+        ) if hit else None
 ```
 
-当在 pipeline 中进入 `FindSmallestNumber` 节点时，框架会按注册名调用 `SmallestNumberRecognition` 的 `analyze` 方法。
+当 pipeline 检查 `BudgetShopBuy` 节点时，框架会按注册名调用 `BudgetShopBranch.analyze()`。命中时返回 `AnalyzeResult`，未命中时返回 `None`。下面节选识别配置，完整节点见 [budget_shop.json](../../../assets/resource/pipeline/budget_shop.json)。
 
 ```json
 {
-    ...
-    "FindSmallestNumber": {
+    "BudgetShopBuy": {
         "recognition": "Custom",
-        "custom_recognition": "find_smallest_number",
+        "custom_recognition": "budget_shop_branch",
         "custom_recognition_param": {
-            "candidate_rois": [
-                [100, 100, 200, 100],
-                [300, 100, 200, 100]
-            ]
-        },
-        ...
+            "branch": "buy"
+        }
     }
 }
 ```
@@ -104,11 +91,11 @@ class SmallestNumberRecognition(CustomRecognition):
 如果需要向自定义识别传入参数，可以在 pipeline 中填写 `custom_recognition_param`。Python 侧收到的 `argv.custom_recognition_param` 是 JSON 字符串，需要自行解析：
 
 ```python
-param = json.loads(argv.custom_recognition_param)
-rois = param["candidate_rois"]
+param = json.loads(argv.custom_recognition_param or "{}")
+branch = param.get("branch")
 ```
 
-本仓库的示例会把多个候选区域放在 `candidate_rois` 中，逐个调用 `RecognizeNumber` 节点进行 OCR，并返回数值最小的一个区域。
+这里的 `branch` 为 `"buy"`。只有当前任务的会话也处于 `buy` 路线时，这个识别器才会命中。
 
 #### 高级用法
 
@@ -118,7 +105,7 @@ rois = param["candidate_rois"]
 
 #### 基本结构
 
-完整内容请参考 [my_action.py](/agent/my_action.py)。
+完整内容请参考 [my_action.py](../../../agent/my_action.py)。
 
 ```python
 # my_action.py
@@ -138,12 +125,12 @@ class ClickTargetAction(CustomAction):
         return True
 ```
 
-当在 pipeline 中进入 `FindSmallestNumber` 节点时，框架会按注册名调用 `ClickTargetAction` 的 `run` 方法。
+下面以 `ClickTarget` 作为示例节点名，框架会按注册名调用 `ClickTargetAction` 的 `run` 方法。
 
 ```json
 {
     ...
-    "FindSmallestNumber": {
+    "ClickTarget": {
         ...
         "action": "Custom",
         "custom_action": "click_target",
@@ -160,21 +147,27 @@ class ClickTargetAction(CustomAction):
 
 ### 方法注册
 
-在启动 AgentServer 前，需要先将方法注册到 AgentServer 中。
+在启动 AgentServer 前，需要先将方法注册到 AgentServer 中。本项目在选择原生库并核对版本后，由 `load_agent()` 导入对应模块。完整启动步骤见 [main.py](../../../agent/main.py)。
 
 ```python
-# main.py
-...
-import my_action
-import my_reco
+# main.py（节选）
+def load_agent(native_dir):
+    ...  # 核对 MaaFramework 版本
+    import my_action
+    import shop_action
+    ...
+    return AgentServer, Tasker
 
 
 def main():
     ...
-
-    AgentServer.start_up(socket_id)
-    AgentServer.join()
-    AgentServer.shut_down()
+    native_dir = configure_native_dir(args.native_dir)
+    agent_server, _ = load_agent(native_dir)
+    agent_server.start_up(args.socket_id)
+    try:
+        agent_server.join()
+    finally:
+        agent_server.shut_down()
 
 
 if __name__ == "__main__":
