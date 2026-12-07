@@ -8,6 +8,7 @@ from typing import TypeVar
 
 from maa.custom_action import CustomAction
 from maa.custom_recognition import CustomRecognition
+from maa.tasker import TaskerEventSink
 
 
 _Action = TypeVar("_Action", bound=CustomAction)
@@ -30,6 +31,9 @@ class AgentServer:
     def register_custom_recognition(
         name: str, recognition: CustomRecognition
     ) -> bool: ...
+
+    @staticmethod
+    def add_tasker_sink(sink: TaskerEventSink) -> None: ...
 
     @staticmethod
     def start_up(identifier: str) -> bool: ...

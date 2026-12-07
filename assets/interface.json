@@ -37,8 +37,96 @@
             "controller": [
                 "MuMu"
             ]
+        },
+        {
+            "name": "商店识别测试",
+            "entry": "ShopOCRTest",
+            "description": "在当前对局展开商店后运行，只读取金币、等级、回合与五槽名字、实际价格，不购买或刷新。",
+            "controller": [
+                "MuMu"
+            ],
+            "option": [
+                "ShopOCRMode"
+            ]
+        },
+        {
+            "name": "定额搜牌购买",
+            "entry": "BudgetShop",
+            "description": "在当前对局展开商店，按手填名称、预算和新增购买数量搜牌。回合变化、识别不清或核验失败时停止。",
+            "controller": [
+                "MuMu"
+            ],
+            "option": [
+                "BudgetShopMode"
+            ]
         }
     ],
+    "option": {
+        "ShopOCRMode": {
+            "type": "select",
+            "label": "当前对局模式",
+            "default_case": "大橘大利",
+            "cases": [
+                {
+                    "name": "大橘大利"
+                }
+            ]
+        },
+        "BudgetShopMode": {
+            "type": "select",
+            "label": "当前对局模式",
+            "default_case": "大橘大利",
+            "cases": [
+                {
+                    "name": "大橘大利",
+                    "option": [
+                        "BudgetShopParameters"
+                    ]
+                }
+            ]
+        },
+        "BudgetShopParameters": {
+            "type": "input",
+            "label": "搜牌购买设置",
+            "inputs": [
+                {
+                    "name": "target_name",
+                    "label": "目标弈子完整名称",
+                    "default": "",
+                    "pipeline_type": "string",
+                    "verify": "^\\S.{0,31}$",
+                    "pattern_msg": "请填写英雄完整名称"
+                },
+                {
+                    "name": "budget",
+                    "label": "金币预算（刷新和购买合计）",
+                    "default": "20",
+                    "pipeline_type": "int",
+                    "verify": "^(0|[1-9][0-9]{0,3}|10000)$",
+                    "pattern_msg": "请输入0～10000的整数"
+                },
+                {
+                    "name": "quantity",
+                    "label": "本次新增购买数量",
+                    "default": "1",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9][0-9]{0,2}$",
+                    "pattern_msg": "请输入1～999的整数"
+                }
+            ],
+            "pipeline_override": {
+                "BudgetShop": {
+                    "custom_action_param": {
+                        "operation": "begin",
+                        "mode": "大橘大利",
+                        "target_name": "{target_name}",
+                        "budget": "{budget}",
+                        "quantity": "{quantity}"
+                    }
+                }
+            }
+        }
+    },
     "agent": {
         "child_exec": "python",
         "child_args": [
