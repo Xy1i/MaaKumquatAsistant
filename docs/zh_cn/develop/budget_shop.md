@@ -18,6 +18,10 @@
 | 金币预算 | 本次刷新和买牌的合计支出上限 |
 | 本次新增购买数量 | 本次成功买入的商店卡牌张数，不计启动前已有弈子或合成后棋子数 |
 
+下拉名单来自 `assets/resource/catalogue/大橘大利_英雄.csv`，按基础费用分组；购买仍按商店画面中的实际价格记账。费用和名字默认都为“未选择”，不会自动选中第一位弈子。
+
+修改英雄 CSV 后，运行 `python tools/generate_shop_options.py` 更新 `assets/options/budget_shop_heroes.json`；运行 `python tools/generate_shop_options.py --check` 可以检查两者是否一致，CI 也会检查。安装包会一起复制下拉选项文件。
+
 ## 流程
 
 `读取商店 → 决定买、刷新或停止 → 点击前复核 → 单次点击 → 等待 → 核验结果 → 继续或停止`。
@@ -31,11 +35,7 @@
 - 达到数量或额度不足时正常停止。未知名字、读取失败、已标定三选卡遮罩、回合或等级变化、点击结果始终未确认时停止；不做跨回合自动恢复。遮罩检测仅覆盖现有标定版式。
 - 默认最多运行 120 秒或确认 200 次动作。遇到未确认点击时，先人工核对实际购买结果，再决定是否重新运行。
 
-下拉名单来自 `assets/resource/catalogue/大橘大利_英雄.csv`，按基础费用分组；购买仍按商店画面中的实际价格记账。费用和名字默认都为“未选择”，不会自动选中第一位弈子。
-
-修改英雄 CSV 后，运行 `python tools/generate_shop_options.py` 更新 `assets/options/budget_shop_heroes.json`；运行 `python tools/generate_shop_options.py --check` 可以检查两者是否一致，CI 也会检查。安装包会一起复制下拉选项文件。
-
-名称候选比对、自动采样及性能优化留待后续独立 PR。
+自动采样及其他性能改进留待后续独立 PR。
 
 ## 文件与日志
 
