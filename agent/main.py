@@ -2,6 +2,7 @@
 
 import argparse
 from importlib.metadata import version
+from io import TextIOWrapper
 import json
 import os
 from pathlib import Path
@@ -59,9 +60,9 @@ def load_agent(native_dir: Path | None):
     if len({normalized_version(item) for item in expected}) != 1:
         raise RuntimeError(f"MaaFramework 版本不一致（SDK / native / UI）：{expected}")
 
-    # 导入模板示例时登记自定义动作与识别器，供后续任务使用。
-    import my_action  # noqa: F401
-    import my_reco  # noqa: F401
+    # 导入时执行注册装饰器，供后续任务使用；这里无需直接访问模块。
+    import my_action  # pyright: ignore[reportUnusedImport]
+    import my_reco  # pyright: ignore[reportUnusedImport]
 
     print(json.dumps({
         "agent": "ready",
@@ -76,7 +77,7 @@ def load_agent(native_dir: Path | None):
 
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
+        if isinstance(stream, TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("socket_id", nargs="?", help="由通用 UI 自动附加的 Agent socket id")
