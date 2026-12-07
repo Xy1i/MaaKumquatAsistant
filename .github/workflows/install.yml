@@ -82,6 +82,7 @@ jobs:
           submodules: true
 
       - name: Download MaaFramework
+        id: download_maa
         uses: robinraju/release-downloader@v1
         with:
           repository: MaaXYZ/MaaFramework
@@ -119,6 +120,8 @@ jobs:
       
       - name: Install
         shell: bash
+        env:
+          MAAFW_RESOLVED_VERSION: ${{ steps.download_maa.outputs.tag_name }}
         run: |
           if [[ "${{ matrix.os }}" != "android" ]]; then
             if [ -d "MFA" ]; then

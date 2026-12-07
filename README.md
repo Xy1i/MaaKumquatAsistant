@@ -17,6 +17,7 @@
 
 - Windows 系统。
 - 已安装 Node.js，终端中可以使用 `npm` 和 `npx`。
+- 已安装 Python 3.10 或更新版本。客户端会启动 Python Agent，首次运行前按下方说明安装依赖。
 - 已打开 MuMu 模拟器及金铲铲之战。
 - 使用开始游戏任务时，游戏停留在开始游戏界面或大厅。
 
@@ -26,6 +27,8 @@
 git clone https://github.com/Xy1i/MaaKumquatAsistant.git
 cd MaaKumquatAsistant
 ```
+
+运行源码前执行 `python -m pip install -r agent/requirements.txt`。下载的安装包使用包内的 `agent/requirements.txt`，使 Python SDK 与客户端的 MaaFramework 版本一致。Agent 启动配置对整个客户端生效；原有两个任务仍使用原来的 JSON 流程。检查与打包方式见 [Agent 运行接入](docs/zh_cn/develop/agent_runtime.md)。
 
 两个运行脚本使用 `maactl@0.5.0`，首次执行时需要联网下载运行依赖。
 
