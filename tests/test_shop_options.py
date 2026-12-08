@@ -81,7 +81,7 @@ class ShopOptionsTests(unittest.TestCase):
     def test_ui_keeps_target_separate_from_budget_and_clears_each_method(self) -> None:
         interface: dict[str, Any] = json.loads((ROOT / "assets/interface.json").read_text(encoding="utf-8"))
         options = interface["option"]
-        self.assertIn("options/budget_shop_heroes.json", interface["import"])
+        self.assertIn("options/大橘大利_budget_shop_heroes.json", interface["import"])
         self.assertEqual(options["BudgetShopTargetMethod"]["default_case"], "手动填写")
         for case in options["BudgetShopTargetMethod"]["cases"]:
             self.assertEqual(case["pipeline_override"]["BudgetShop"]["attach"]["target_name"], "")
@@ -114,7 +114,7 @@ class ShopOptionsTests(unittest.TestCase):
             interface: dict[str, Any] = json.loads((output / "interface.json").read_text(encoding="utf-8"))
             for relative in interface["import"]:
                 self.assertTrue((output / relative).is_file())
-            self.assertEqual(json.loads((output / "options/budget_shop_heroes.json").read_text(encoding="utf-8")),
+            self.assertEqual(json.loads((output / "options/大橘大利_budget_shop_heroes.json").read_text(encoding="utf-8")),
                              generate_shop_options(ROOT, check=True))
 
 

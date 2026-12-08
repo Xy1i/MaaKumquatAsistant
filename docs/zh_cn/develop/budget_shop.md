@@ -20,7 +20,7 @@
 
 下拉名单来自 `assets/resource/catalogue/大橘大利_英雄.csv`，按基础费用分组；购买仍按商店画面中的实际价格记账。费用和名字默认都为“未选择”，不会自动选中第一位弈子。
 
-修改英雄 CSV 后，运行 `python tools/generate_shop_options.py` 更新 `assets/options/budget_shop_heroes.json`；运行 `python tools/generate_shop_options.py --check` 可以检查两者是否一致，CI 也会检查。安装包会一起复制下拉选项文件。
+修改英雄 CSV 后，运行 `python tools/generate_shop_options.py` 更新 `assets/options/大橘大利_budget_shop_heroes.json`；运行 `python tools/generate_shop_options.py --check` 可以检查两者是否一致，CI 也会检查。安装包会一起复制下拉选项文件。
 
 ## 流程
 

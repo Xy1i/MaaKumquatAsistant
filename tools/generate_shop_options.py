@@ -9,7 +9,7 @@ from typing import Any
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 CATALOGUE_PATH = Path("assets/resource/catalogue/大橘大利_英雄.csv")
-OPTIONS_PATH = Path("assets/options/budget_shop_heroes.json")
+OPTIONS_PATH = Path("assets/options/大橘大利_budget_shop_heroes.json")
 
 
 def target_override(name: str) -> dict[str, Any]:
