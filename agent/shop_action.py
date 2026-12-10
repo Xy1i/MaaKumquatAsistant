@@ -1,10 +1,11 @@
 """基础搜牌回调：读商店、决策、单次点击、核验和停止。"""
 
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 import csv
 from datetime import datetime, timezone
 import json
 import os
+import re
 from pathlib import Path
 import time
 from typing import Any
@@ -22,6 +23,8 @@ from shop_name_matcher import CatalogueNameMatcher
 
 
 VERIFY_RETRIES = 3
+OBSERVATION_RETRIES = 3
+ROUND_RETRIES = 3
 
 
 def shop_resource_dir() -> Path:
@@ -63,6 +66,10 @@ class ShopSession:
     reason: str = ""
     verify_retries: int = 0
     frame_count: int = 0
+    observation_retries: dict[str, int] = field(default_factory=dict)
+    round_candidate: tuple[str, int] | None = None
+    round_captured_at: float = 0.0
+    round_retries: int = 0
 
     def frame(self, image: Any, label: str) -> str:
         self.frame_count += 1
@@ -77,6 +84,8 @@ class ShopSession:
         record = {"time": datetime.now(timezone.utc).isoformat(), "event": event,
                   "spent": self.ledger.spent, "bought": self.ledger.bought,
                   "initial_gold": self.ledger.initial_gold, "available_gold": self.ledger.available_gold,
+                  "reserved_spent": self.ledger.reserved_spent, "uncertain_buys": self.ledger.uncertain_buys,
+                  "actions": self.ledger.actions,
                   **details}
         with (self.log_dir / "events.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -102,7 +111,8 @@ def _focus(context: Any, node: str, event: str, message: str) -> None:
 def _summary(session: ShopSession) -> str:
     pending = "；最近一次点击结果未确认，不再继续操作" if session.before is not None else ""
     return (f"{session.reason}；确认买入 {session.ledger.bought}/{session.settings.quantity} 张"
-            f"{session.settings.target_name}，确认支出 {session.ledger.spent}/{session.settings.budget} 金币{pending}")
+            f"{session.settings.target_name}，确认支出 {session.ledger.spent}/{session.settings.budget} 金币"
+            f"；待核对购买 {session.ledger.uncertain_buys} 张，预留 {session.ledger.reserved_spent} 金币{pending}")
 
 
 def _check_running(context: Any, session: ShopSession) -> None:
@@ -119,15 +129,78 @@ def _observe(session: ShopSession, label: str) -> ShopSnapshot:
         label += "_无法识别"
     session.event("观察", snapshot=asdict(snapshot), screenshot=session.frame(image, label),
                   name_matches=getattr(session.reader, "last_name_matches", {}))
-    if snapshot.is_open and session.ledger.initial_gold is None:
+    if snapshot.is_open and session.ledger.initial_gold is None and snapshot.gold is not None:
         session.ledger.initialize_gold(snapshot.gold)
         session.reader.read_gold = False
-    current_round = (snapshot.stage, snapshot.level)
-    if session.initial_round is not None and current_round != session.initial_round:
-        raise ValueError("回合或等级发生变化，本次搜牌停止")
-    if snapshot.is_open and snapshot.stage is not None and snapshot.level is not None:
-        session.initial_round = current_round
     return snapshot
+
+
+def _transient_observation(snapshot: ShopSnapshot, *, require_gold: bool = False) -> bool:
+    """只等待常见读图失败；明确的选择遮罩和非法数据仍由原校验停止。"""
+    allowed = {"unreadable_gold", "unreadable_level", "unreadable_stage", "unreadable_refresh_cost"}
+    return (isinstance(snapshot.errors, (tuple, list))
+            and all(isinstance(error, str) and
+                    (error in allowed or re.fullmatch(r"unreadable_slot_[0-4]", error))
+                    for error in snapshot.errors)
+            and (snapshot.is_open is False or bool(snapshot.errors)
+                 or snapshot.stage is None or snapshot.level is None
+                 or (require_gold and snapshot.gold is None)))
+
+
+def _retry_read(session: ShopSession, phase: str, reason: str) -> None:
+    attempts = session.observation_retries.get(phase, 0)
+    if attempts >= OBSERVATION_RETRIES:
+        raise ValueError(f"{reason}，重新观察 {OBSERVATION_RETRIES} 次后仍无法确认")
+    session.observation_retries[phase] = attempts + 1
+    session.decision = None
+    session.route, session.reason = "retry_read", reason
+    session.event("等待重新观察", phase=phase, retry=attempts + 1, reason=reason)
+
+
+def _round_ready(session: ShopSession, snapshot: ShopSnapshot) -> bool:
+    """换回合后连续看到两次相同身份，才放弃旧决策并重读商店。"""
+    if (not snapshot.is_open or not isinstance(snapshot.stage, str)
+            or not re.fullmatch(r"[1-9][0-9]?-[1-9][0-9]?", snapshot.stage)
+            or isinstance(snapshot.level, bool) or not isinstance(snapshot.level, int)
+            or not 1 <= snapshot.level <= 20):
+        session.round_candidate = None
+        return True  # 缺失信息交给普通读取/核验重试处理。
+    current = snapshot.stage, snapshot.level
+    if session.initial_round is None:
+        session.initial_round = current
+        return True
+    if current == session.initial_round:
+        session.round_candidate = None
+        return True
+    previous_tick = tuple(map(int, session.initial_round[0].split("-")))
+    current_tick = tuple(map(int, current[0].split("-")))
+    forward = current_tick >= previous_tick and current[1] >= session.initial_round[1]
+    if (forward and session.round_candidate == current
+            and snapshot.captured_at > session.round_captured_at):
+        if session.before is not None and session.decision is not None:
+            session.ledger.reserve_unconfirmed(session.before, session.decision)
+            session.event("跨回合动作待核对", decision=asdict(session.decision))
+        session.before = session.decision = None
+        previous = session.initial_round
+        session.initial_round = current
+        session.round_candidate = None
+        session.round_retries = 0
+        session.verify_retries = 0
+        session.route, session.reason = "retry_read", "回合已稳定，重新读取商店"
+        session.event("回合恢复", previous=previous, current=current)
+        return False
+    if session.round_retries >= ROUND_RETRIES:
+        raise ValueError(f"回合或等级连续变化，等待 {ROUND_RETRIES} 次后仍无法确认")
+    session.round_retries += 1
+    session.round_candidate = current if forward else None
+    session.round_captured_at = snapshot.captured_at
+    session.route = "round_wait" if session.before is not None else "retry_read"
+    if session.before is None:
+        session.decision = None
+    session.reason = "回合或等级正在变化，等待再次确认"
+    session.event("等待回合稳定", previous=session.initial_round, current=current,
+                  retry=session.round_retries)
+    return False
 
 
 @AgentServer.custom_recognition("budget_shop_branch")
@@ -197,12 +270,22 @@ class BudgetShopAction(CustomAction):
             elif operation == "evaluate":
                 if session.snapshot is None:
                     raise ValueError("没有商店观察结果")
-                session.decision = session.ledger.decide(session.snapshot)
-                session.reason = session.decision.reason
-                if session.decision.kind == "blocked":
-                    raise ValueError(session.reason)
-                session.route = "done" if session.decision.kind == "stop" else session.decision.kind
-                session.event("决策", decision=asdict(session.decision))
+                _check_running(context, session)
+                decision = session.ledger.decide(session.snapshot)
+                if session.ledger.initial_gold is not None:
+                    session.reader.read_gold = False
+                if decision.kind == "blocked":
+                    if _transient_observation(session.snapshot, require_gold=session.ledger.initial_gold is None):
+                        _retry_read(session, "read", decision.reason)
+                        return True
+                    raise ValueError(decision.reason)
+                if decision.kind != "stop" and not _round_ready(session, session.snapshot):
+                    return True
+                session.observation_retries.pop("read", None)
+                session.decision = decision
+                session.reason = decision.reason
+                session.route = "done" if decision.kind == "stop" else decision.kind
+                session.event("决策", decision=asdict(decision))
                 if session.route == "done":
                     _focus(context, "BudgetShopDone", "Node.Action.Succeeded", _summary(session))
             elif operation in {"buy", "refresh"}:
@@ -253,10 +336,20 @@ class BudgetShopAction(CustomAction):
             raise ValueError("点击与当前决策不一致")
         planned = session.snapshot
         fresh = _observe(session, "点击前复核")
+        _check_running(context, session)
+        session.snapshot = fresh
+        if not _round_ready(session, fresh):
+            return
         current = session.ledger.decide(fresh)
+        if current.kind == "blocked":
+            if _transient_observation(fresh):
+                _retry_read(session, "preflight", current.reason)
+                return
+            raise ValueError(current.reason)
         if (not fresh.same_shop(planned) or (fresh.level, fresh.stage, fresh.refresh_cost) !=
                 (planned.level, planned.stage, planned.refresh_cost) or current != session.decision):
-            raise ValueError("点击前商店信息或决策变化，停止旧点击")
+            _retry_read(session, "preflight", "点击前商店信息或决策变化，重新决定")
+            return
         if time.monotonic() - fresh.captured_at > 2:
             raise ValueError("点击前截图超过两秒")
         _check_running(context, session)
@@ -269,6 +362,9 @@ class BudgetShopAction(CustomAction):
         job = context.tasker.controller.post_click(*point).wait()
         if not job.succeeded:
             raise ValueError("控制器未确认点击成功，停止以避免重复点击")
+        session.route = "clicked"
+        session.observation_retries.clear()
+        session.round_retries = 0
         session.event("已点击待核验", decision=asdict(current), point=point)
 
     @staticmethod
@@ -276,10 +372,13 @@ class BudgetShopAction(CustomAction):
         if session.before is None or session.decision is None:
             raise ValueError("没有待核验动作")
         after = _observe(session, "点击后核验")
+        _check_running(context, session)
+        if not _round_ready(session, after):
+            return
         result = session.ledger.verify_and_commit(session.before, after, session.decision)
         session.event("核验", result=asdict(result))
         if not result.confirmed:
-            if result.retryable and session.verify_retries < VERIFY_RETRIES:
+            if (result.retryable or _transient_observation(after)) and session.verify_retries < VERIFY_RETRIES:
                 session.verify_retries += 1
                 session.route = "settling"
                 return
@@ -287,7 +386,7 @@ class BudgetShopAction(CustomAction):
         session.snapshot = after
         session.before = None
         session.decision = None
-        if session.ledger.bought >= session.settings.quantity:
+        if session.ledger.bought + session.ledger.uncertain_buys >= session.settings.quantity:
             session.route, session.reason = "done", "已达到购买数量"
             _focus(context, "BudgetShopDone", "Node.Action.Succeeded", _summary(session))
         else:

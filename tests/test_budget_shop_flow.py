@@ -4,6 +4,7 @@ import contextlib
 import io
 import json
 import os
+from dataclasses import replace
 from pathlib import Path
 import shutil
 import sys
@@ -123,7 +124,7 @@ class SimulatedReader:
 
 class BudgetShopFlowTests(unittest.TestCase):
     def run_flow(self, controller, *, target="巴德", budget=20, quantity=1, stop_at=None, max_seconds=120,
-                 readonly=False, selected_target=None):
+                 readonly=False, selected_target=None, reader_class=SimulatedReader, max_actions=200):
         global ACTIVE
         ACTIVE = controller
         shop_action.SESSIONS.clear()
@@ -143,11 +144,11 @@ class BudgetShopFlowTests(unittest.TestCase):
         self.assertTrue(tasker.bind(resource, controller))
         params = {"BudgetShop": {"custom_action_param": {
             "operation": "begin", "mode": "大橘大利", "target_name": target,
-            "budget": budget, "quantity": quantity, "max_seconds": max_seconds,
+            "budget": budget, "quantity": quantity, "max_seconds": max_seconds, "max_actions": max_actions,
         }}}
         if selected_target is not None:
             params["BudgetShop"]["attach"] = {"target_name": selected_target}
-        with patch.object(shop_action, "ShopReader", SimulatedReader), \
+        with patch.object(shop_action, "ShopReader", reader_class), \
              patch.dict(os.environ, {"PI_USER_DATA_DIR": str(directory)}), \
              contextlib.redirect_stdout(io.StringIO()):
             job = tasker.post_task("ShopOCRTest" if readonly else "BudgetShop", params)
@@ -209,8 +210,12 @@ class BudgetShopFlowTests(unittest.TestCase):
         self.assertEqual(controller.inputs, [])
 
     def test_missing_initial_gold_prevents_any_click(self):
-        controller = SimulatedShop(OTHER_PAGE, gold_hidden_at=1)
-        success, _, _ = self.run_flow(controller)
+        class MissingGoldReader(SimulatedReader):
+            def read(self, image=None):
+                return replace(super().read(image), gold=None)
+
+        controller = SimulatedShop(OTHER_PAGE)
+        success, _, _ = self.run_flow(controller, reader_class=MissingGoldReader)
         self.assertFalse(success)
         self.assertEqual(controller.inputs, [])
 
@@ -221,26 +226,26 @@ class BudgetShopFlowTests(unittest.TestCase):
         self.assertEqual((len(controller.inputs), events[-1]["bought"]), (1, 1))
         self.assertEqual(controller.gold_reads, [2])
 
-    def test_unknown_or_overlay_at_start_never_refresh(self):
-        for settings in ({"unknown_at": 1}, {"overlay_at": 1}):
-            controller = SimulatedShop(OTHER_PAGE, **settings)
-            success, _, _ = self.run_flow(controller)
-            self.assertFalse(success)
-            self.assertEqual(controller.inputs, [])
+    def test_overlay_at_start_never_refresh(self):
+        controller = SimulatedShop(OTHER_PAGE, overlay_at=1)
+        success, _, _ = self.run_flow(controller)
+        self.assertFalse(success)
+        self.assertEqual(controller.inputs, [])
 
-    def test_preflight_round_change_or_unknown_never_clicks(self):
-        for settings in ({"changed_round_at": 2}, {"unknown_at": 2}, {"overlay_at": 2}, {"stale_at": 2}):
+    def test_preflight_overlay_or_stale_image_never_clicks(self):
+        for settings in ({"overlay_at": 2}, {"stale_at": 2}):
             controller = SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]], **settings)
             success, _, _ = self.run_flow(controller)
             self.assertFalse(success)
             self.assertEqual(controller.inputs, [])
 
-    def test_round_change_after_click_stops_without_confirming_or_repeating(self):
+    def test_round_change_after_click_reserves_without_confirming_or_repeating(self):
         controller = SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]], changed_round_at=3)
         success, events, _ = self.run_flow(controller)
-        self.assertFalse(success)
+        self.assertTrue(success)
         self.assertEqual(len(controller.inputs), 1)
         self.assertEqual((events[-1]["spent"], events[-1]["bought"]), (0, 0))
+        self.assertEqual((events[-1]["reserved_spent"], events[-1]["uncertain_buys"]), (2, 1))
 
     def test_full_bench_or_unchanged_refresh_uses_only_one_click(self):
         for controller in (SimulatedShop([("巴德", 2), *OTHER_PAGE[1:]], full_bench=True),
