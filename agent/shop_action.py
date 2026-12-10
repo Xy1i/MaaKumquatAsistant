@@ -152,7 +152,13 @@ class BudgetShopAction(CustomAction):
                 for old_id, old in list(SESSIONS.items()):
                     if now - old.started_at >= old.settings.max_seconds:
                         SESSIONS.pop(old_id, None)
-                settings = ShopSettings.from_mapping(params)
+                settings_params = dict(params)
+                node = context.get_node_data(argv.node_name) or {}
+                attach = node.get("attach", {})
+                if isinstance(attach, dict) and "target_name" in attach:
+                    # UI 的当前选择优先；空占位项也要覆盖旧目标。
+                    settings_params["target_name"] = attach["target_name"]
+                settings = ShopSettings.from_mapping(settings_params)
                 known = hero_names(settings.mode)
                 if settings.target_name not in known:
                     raise ValueError("目标不在当前模式的英雄名单中")

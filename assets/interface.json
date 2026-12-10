@@ -52,7 +52,7 @@
         {
             "name": "定额搜牌购买",
             "entry": "BudgetShop",
-            "description": "在当前对局展开商店，按手填名称、预算和新增购买数量搜牌。回合变化、识别不清或核验失败时停止。",
+            "description": "在当前对局展开商店，手填或按费用选择弈子，再按预算和新增购买数量搜牌。回合变化、识别不清或核验失败时停止。",
             "controller": [
                 "MuMu"
             ],
@@ -80,6 +80,7 @@
                 {
                     "name": "大橘大利",
                     "option": [
+                        "BudgetShopTargetMethod",
                         "BudgetShopParameters"
                     ]
                 }
@@ -89,14 +90,6 @@
             "type": "input",
             "label": "搜牌购买设置",
             "inputs": [
-                {
-                    "name": "target_name",
-                    "label": "目标弈子完整名称",
-                    "default": "",
-                    "pipeline_type": "string",
-                    "verify": "^\\S.{0,31}$",
-                    "pattern_msg": "请填写英雄完整名称"
-                },
                 {
                     "name": "budget",
                     "label": "金币预算（刷新和购买合计）",
@@ -119,9 +112,63 @@
                     "custom_action_param": {
                         "operation": "begin",
                         "mode": "大橘大利",
-                        "target_name": "{target_name}",
                         "budget": "{budget}",
                         "quantity": "{quantity}"
+                    }
+                }
+            }
+        },
+        "BudgetShopTargetMethod": {
+            "type": "select",
+            "label": "弈子指定方式",
+            "default_case": "手动填写",
+            "cases": [
+                {
+                    "name": "手动填写",
+                    "option": [
+                        "BudgetShopManualTarget"
+                    ],
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "按费用选择",
+                    "option": [
+                        "BudgetShopCost"
+                    ],
+                    "pipeline_override": {
+                        "BudgetShop": {
+                            "attach": {
+                                "target_name": ""
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        "BudgetShopManualTarget": {
+            "type": "input",
+            "label": "填写弈子名称",
+            "inputs": [
+                {
+                    "name": "target_name",
+                    "label": "目标弈子完整名称",
+                    "description": "填写游戏内显示的英雄完整名称，例如巴德，不填简称。",
+                    "default": "",
+                    "pipeline_type": "string",
+                    "verify": "^\\S.{0,31}$",
+                    "pattern_msg": "请填写 1～32 个字符的英雄正式名称"
+                }
+            ],
+            "pipeline_override": {
+                "BudgetShop": {
+                    "attach": {
+                        "target_name": "{target_name}"
                     }
                 }
             }
@@ -133,5 +180,8 @@
             "-u",
             "../agent/main.py"
         ]
-    }
+    },
+    "import": [
+        "options/大橘大利_budget_shop_heroes.json"
+    ]
 }
