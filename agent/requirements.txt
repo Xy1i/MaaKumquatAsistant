@@ -1,3 +1,4 @@
 # 源码开发版本；打包时与安装包中的 MaaFramework 版本保持一致。
 maafw==5.16.1
 opencv-python-headless>=4.10,<5
+onnxruntime>=1.20,<2

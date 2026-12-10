@@ -11,6 +11,7 @@ from typing import Any, Mapping
 import numpy as np
 
 from shop_overlay import selection_overlay
+from shop_name_matcher import CatalogueNameMatcher
 from shop_state import Rect, ShopOffer, ShopSnapshot, normalize_name, parse_integer
 
 
@@ -111,7 +112,8 @@ class OCRText:
 
 
 class ShopReader:
-    def __init__(self, context: Any, layout: ShopLayout | None = None, min_score: float = 0.85):
+    def __init__(self, context: Any, layout: ShopLayout | None = None, min_score: float = 0.85,
+                 *, name_matcher: CatalogueNameMatcher | None = None):
         if isinstance(min_score, bool) or not isinstance(min_score, (int, float)) or not 0.85 <= min_score <= 1:
             raise ValueError("OCR 最低可信度必须在 0.85 到 1 之间")
         self.context = context
@@ -119,6 +121,8 @@ class ShopReader:
         self.min_score = min_score
         self.last_image: np.ndarray | None = None
         self.last_reads: dict[str, OCRText] = {}
+        self.name_matcher = name_matcher
+        self.last_name_matches: dict[int, dict[str, object]] = {}
         self.read_gold = True
         self._captured_at = 0.0
 
@@ -144,11 +148,12 @@ class ShopReader:
             params["expected"] = [expected]
         return self.context.run_recognition("ShopReadText", image, pipeline_override={"ShopReadText": params})
 
-    def _result(self, text: Any, score: Any, box: Any, roi: Rect) -> OCRText:
+    def _result(self, text: Any, score: Any, box: Any, roi: Rect,
+                *, retain_unfiltered: bool = False) -> OCRText:
         has_text = isinstance(text, str) and bool(text.strip())
         if (not isinstance(text, str) or not text.strip() or isinstance(score, bool)
                 or not isinstance(score, (int, float)) or not math.isfinite(score)
-                or not self.min_score <= score <= 1):
+                or not 0 <= score <= 1 or (score < self.min_score and not retain_unfiltered)):
             return OCRText(has_text=has_text)
         try:
             rectangle = _rect(box)
@@ -158,7 +163,7 @@ class ShopReader:
         rx, ry, rw, rh = roi
         if x < rx or y < ry or x + width > rx + rw or y + height > ry + rh:
             return OCRText(has_text=has_text)
-        return OCRText(text, float(score), rectangle, True, has_text)
+        return OCRText(text, float(score), rectangle, score >= self.min_score, has_text)
 
     @staticmethod
     def _has_text(detail: Any) -> bool:
@@ -204,19 +209,60 @@ class ShopReader:
         return True
 
     def read_text(self, image: np.ndarray, roi: Rect, *, only_rec: bool = True,
-                  expected: str | None = None) -> OCRText:
+                  expected: str | None = None, retain_unfiltered: bool = False) -> OCRText:
         detail = self._run_ocr(image, roi, only_rec=only_rec, expected=expected)
         has_text = self._has_text(detail)
         if not self._read_succeeded(detail, roi):
             return OCRText(has_text=has_text, read_succeeded=False)
+        if not detail.hit and retain_unfiltered:
+            raw = getattr(detail, "raw_detail", None)
+            choices = raw.get("all", []) if isinstance(raw, dict) else []
+            candidates = []
+            for item in choices if isinstance(choices, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                value = self._result(item.get("text"), item.get("score"), item.get("box"), roi,
+                                     retain_unfiltered=True)
+                if value.box is not None:
+                    candidates.append(value)
+            if candidates:
+                value = max(candidates, key=lambda candidate: candidate.score)
+                valid = value.valid and (expected is None or bool(re.search(expected, value.text)))
+                return OCRText(value.text, value.score, value.box, valid, value.has_text)
         if not detail.hit:
             return OCRText(has_text=has_text)
         result = detail.best_result
         value = self._result(getattr(result, "text", None), getattr(result, "score", None),
-                             getattr(result, "box", None), roi)
+                             getattr(result, "box", None), roi, retain_unfiltered=retain_unfiltered)
         if expected is not None and not re.search(expected, value.text):
+            if retain_unfiltered and value.box is not None:
+                return OCRText(value.text, value.score, value.box, False, has_text or value.has_text)
             return OCRText(has_text=has_text or value.has_text)
         return OCRText(value.text, value.score, value.box, value.valid, has_text or value.has_text)
+
+    def match_name(self, image: np.ndarray, roi: Rect, original: OCRText, slot: int) -> OCRText:
+        """只用 OCR 已检测到的名称文字框比对，不对整个卡槽猜名字。"""
+        report: dict[str, object] = {
+            "raw_text": original.text, "raw_score": original.score, "raw_box": original.box,
+        }
+        self.last_name_matches[slot] = report
+        if original.box is None or self.name_matcher is None:
+            report.update(accepted=False, reason="未检测到名称文字框")
+            return original
+        x, y, width, height = original.box
+        rx, ry, rw, rh = roi
+        if width <= 0 or height <= 0 or x < rx or y < ry or x + width > rx + rw or y + height > ry + rh:
+            report.update(accepted=False, reason="名称文字框超出卡槽标题区域")
+            return original
+        try:
+            result = self.name_matcher.match(image[y:y + height, x:x + width])
+            report.update(result)
+        except (OSError, RuntimeError, ValueError) as error:
+            report.update(accepted=False, reason=f"候选比对失败：{error}")
+            return original
+        if result["accepted"]:
+            return OCRText(result["name"], result["first"]["score"], original.box, True, True)
+        return original
 
     def read_stage(self, image: np.ndarray, roi: Rect) -> OCRText:
         detail = self._run_ocr(image, roi, only_rec=False, expected=STAGE_PATTERN)
@@ -256,6 +302,7 @@ class ShopReader:
             self._captured_at = started_at
         self.last_image = image
         self.last_reads = {}
+        self.last_name_matches = {}
         errors = []
         def read(key: str, roi: Rect, *, only_rec: bool = True, expected: str | None = None) -> OCRText:
             value = (self.read_stage(image, roi) if key == "stage"
@@ -286,17 +333,24 @@ class ShopReader:
         cards = []
         for index in range(5):
             box = self.layout.scale_rect(self.layout.card_boxes[index], image)
-            name = read(f"hero_{index}", self.layout.scale_rect(self.layout.name_boxes[index], image),
-                        only_rec=False, expected="[一-龥]")
+            name_roi = self.layout.scale_rect(self.layout.name_boxes[index], image)
+            name = self.read_text(image, name_roi, only_rec=False, expected="[一-龥]",
+                                  retain_unfiltered=self.name_matcher is not None)
             price = read(f"price_{index}", self.layout.scale_rect(self.layout.price_boxes[index], image))
             amount = parse_integer(price.text, maximum=99) if price.valid else None
+            known = self.name_matcher is None or normalize_name(name.text) in self.name_matcher.names
+            if (self.name_matcher is not None and is_open and amount is not None
+                    and not (name.valid and known) and not self._empty_card(image, box)):
+                name = self.match_name(image, name_roi, name, index)
+                known = normalize_name(name.text) in self.name_matcher.names
+            self.last_reads[f"hero_{index}"] = name
             empty = bool(is_open and name.read_succeeded and price.read_succeeded
                          and not name.valid and amount is None
                          and not name.has_text and not price.has_text
                          and self._empty_card(image, box))
-            if not empty and (not name.valid or amount is None):
+            if not empty and (not name.valid or not known or amount is None):
                 errors.append(f"unreadable_slot_{index}")
-            cards.append(ShopOffer(index, normalize_name(name.text) if name.valid else "", amount,
+            cards.append(ShopOffer(index, normalize_name(name.text) if name.valid and known else "", amount,
                                    box, empty, min(name.score, price.score)))
         return ShopSnapshot(gold, level, stage, fee, free, tuple(cards), bool(is_open),
                             tuple(errors), self._captured_at)
