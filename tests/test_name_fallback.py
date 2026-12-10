@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "agent"))
 from shop_vision import DEFAULT_ROIS, ShopLayout, ShopReader
 from shop_name_matcher import CatalogueNameMatcher
+from ocr_batch_helpers import batch_response
 
 
 class FakeOCRContext:
@@ -38,6 +39,8 @@ class FakeOCRContext:
         if not hasattr(self, "requests"):
             self.requests = []
         self.requests.append(params.copy())
+        if params["recognition"] == "And":
+            return batch_response(params, self.one)
         return self.one(params)
 
     def one(self, params):
