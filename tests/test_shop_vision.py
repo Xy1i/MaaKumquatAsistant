@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "agent"))
 
 from shop_overlay import selection_overlay
 from shop_vision import DEFAULT_ROIS, ShopLayout, ShopReader
+from ocr_batch_helpers import batch_response
 
 
 class FakeOCRContext:
@@ -36,6 +37,9 @@ class FakeOCRContext:
 
     def run_recognition(self, entry, image, *, pipeline_override):
         params = pipeline_override[entry]
+        if params["recognition"] == "And":
+            return batch_response(params, lambda spec: self.run_recognition(
+                entry, image, pipeline_override={entry: spec}))
         roi = tuple(params["roi"])
         boxes = {key: self.layout.roi(key, image) for key in DEFAULT_ROIS}
         boxes.update({f"hero_{i}": self.layout.scale_rect(box, image)
