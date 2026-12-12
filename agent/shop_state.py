@@ -170,6 +170,7 @@ class ShopLedger:
         self.settings = ShopSettings.from_mapping(vars(settings))
         self.initial_gold: int | None = None
         self.spent = self.bought = self.actions = 0
+        self.reserved_spent = self.uncertain_buys = 0
         self._committed: set[tuple] = set()
 
     def initialize_gold(self, gold: int | None) -> None:
@@ -180,15 +181,16 @@ class ShopLedger:
 
     @property
     def available_gold(self) -> int | None:
-        return None if self.initial_gold is None else self.initial_gold - self.spent
+        return None if self.initial_gold is None else self.initial_gold - self.spent - self.reserved_spent
 
     @property
     def remaining_budget(self) -> int:
-        return self.settings.budget - self.spent
+        return self.settings.budget - self.spent - self.reserved_spent
 
     def decide(self, snapshot: ShopSnapshot) -> ShopDecision:
-        if self.bought >= self.settings.quantity:
-            return ShopDecision("stop", "已达到购买数量")
+        if self.bought + self.uncertain_buys >= self.settings.quantity:
+            reason = "购买数量已包含待核对动作，停止以免重复购买" if self.uncertain_buys else "已达到购买数量"
+            return ShopDecision("stop", reason)
         if self.actions >= self.settings.max_actions:
             return ShopDecision("stop", "已达到最大操作数")
         problem = _snapshot_problem(snapshot, require_gold=self.initial_gold is None)
@@ -218,6 +220,28 @@ class ShopLedger:
     def _key(before: ShopSnapshot, decision: ShopDecision) -> tuple:
         return before.captured_at, before.stage, before.level, before.signature, decision.kind, decision.slot, decision.price
 
+    def reserve_unconfirmed(self, before: ShopSnapshot, decision: ShopDecision) -> bool:
+        """跨回合丢失核验依据时预留额度和数量，不记作确认成功。"""
+        if (not isinstance(decision, ShopDecision) or decision.kind not in {"buy", "refresh"}
+                or not _integer(decision.price, 0, 99)
+                or (decision.kind == "buy" and not _integer(decision.slot, 0, 4))
+                or (decision.kind == "refresh" and decision.slot is not None)):
+            raise ValueError("待预留动作无效")
+        problem = _snapshot_problem(before, require_gold=self.initial_gold is None)
+        if problem:
+            raise ValueError(problem)
+        key = self._key(before, decision)
+        if key in self._committed:
+            return False
+        expected = self.decide(before)
+        if (expected.kind, expected.slot, expected.price) != (decision.kind, decision.slot, decision.price):
+            raise ValueError("待预留动作不符合当前预算或商店")
+        self.reserved_spent += decision.price
+        self.uncertain_buys += int(decision.kind == "buy")
+        self.actions += 1
+        self._committed.add(key)
+        return True
+
     def verify_and_commit(self, before: ShopSnapshot, after: ShopSnapshot,
                           decision: ShopDecision) -> ShopVerification:
         if (not isinstance(decision, ShopDecision) or not isinstance(decision.kind, str)
@@ -236,7 +260,7 @@ class ShopLedger:
             return ShopVerification(False, "动作后截图没有更新")
         key = self._key(before, decision)
         if key in self._committed:
-            return ShopVerification(False, "同一动作不能重复记账")
+            return ShopVerification(False, "同一动作已经确认或预留，不能重复记账")
         expected = self.decide(before)
         if (expected.kind, expected.slot, expected.price) != (decision.kind, decision.slot, decision.price):
             return ShopVerification(False, "待核验动作不符合当前预算或商店")

@@ -47,12 +47,26 @@
         "pre_delay": 0,
         "post_delay": 0,
         "next": [
+            "WaitForBudgetShopRead",
             "BudgetShopBuy",
             "BudgetShopRefresh",
             "BudgetShopDone"
         ],
         "on_error": [
             "BudgetShopFailed"
+        ]
+    },
+    "WaitForBudgetShopRead": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "retry_read"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 300,
+        "next": [
+            "BudgetShopRead"
         ]
     },
     "BudgetShopBuy": {
@@ -69,6 +83,7 @@
         "pre_delay": 0,
         "post_delay": 0,
         "next": [
+            "WaitForBudgetShopRead",
             "WaitForBudgetShopVerification"
         ],
         "on_error": [
@@ -89,6 +104,7 @@
         "pre_delay": 0,
         "post_delay": 0,
         "next": [
+            "WaitForBudgetShopRead",
             "WaitForBudgetShopVerification"
         ],
         "on_error": [
@@ -96,7 +112,11 @@
         ]
     },
     "WaitForBudgetShopVerification": {
-        "recognition": "DirectHit",
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "clicked"
+        },
         "action": "DoNothing",
         "pre_delay": 0,
         "post_delay": 500,
@@ -114,12 +134,27 @@
         "pre_delay": 0,
         "post_delay": 0,
         "next": [
+            "WaitForBudgetShopRead",
+            "WaitForBudgetShopRound",
             "WaitForBudgetShopSettlement",
             "BudgetShopContinue",
             "BudgetShopDone"
         ],
         "on_error": [
             "BudgetShopFailed"
+        ]
+    },
+    "WaitForBudgetShopRound": {
+        "recognition": "Custom",
+        "custom_recognition": "budget_shop_branch",
+        "custom_recognition_param": {
+            "branch": "round_wait"
+        },
+        "action": "DoNothing",
+        "pre_delay": 0,
+        "post_delay": 300,
+        "next": [
+            "BudgetShopVerify"
         ]
     },
     "WaitForBudgetShopSettlement": {
