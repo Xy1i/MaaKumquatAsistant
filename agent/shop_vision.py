@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import math
 import re
 import time
+from types import SimpleNamespace
 from typing import Any, Mapping
 
 import numpy as np
@@ -125,6 +126,9 @@ class ShopReader:
         self.last_name_matches: dict[int, dict[str, object]] = {}
         self.read_gold = True
         self._captured_at = 0.0
+        self._batch_image: np.ndarray | None = None
+        self._batch_results: dict[tuple[Rect, bool, str | None], SimpleNamespace] = {}
+        self.last_batch_used = False
 
     def capture(self) -> np.ndarray:
         captured_at = time.monotonic()
@@ -142,11 +146,72 @@ class ShopReader:
             raise ValueError("截图必须是非空的 uint8 彩色图像")
 
     def _run_ocr(self, image: np.ndarray, roi: Rect, *, only_rec: bool, expected: str | None = None):
-        params = {"recognition": "OCR", "roi": list(roi),
-                  "only_rec": only_rec, "threshold": self.min_score}
+        if image is self._batch_image:
+            detail = self._batch_results.get((roi, only_rec, expected))
+            if detail is not None:
+                return detail
+        params = self._ocr_parameters(roi, only_rec=only_rec, expected=expected)
+        return self.context.run_recognition("ShopReadText", image, pipeline_override={"ShopReadText": params})
+
+    def _ocr_parameters(self, roi: Rect, *, only_rec: bool, expected: str | None = None) -> dict[str, Any]:
+        params: dict[str, Any] = {"recognition": "OCR", "roi": list(roi),
+                                  "only_rec": only_rec, "threshold": self.min_score}
         if expected is not None:
             params["expected"] = [expected]
-        return self.context.run_recognition("ShopReadText", image, pipeline_override={"ShopReadText": params})
+        return params
+
+    def _prepare_batch(self, image: np.ndarray) -> None:
+        """同一帧的原有 ROI 合成一次请求，空白或低分结果也不打断后面的识别。"""
+        keys: list[tuple[Rect, bool, str | None]] = []
+        for name in DEFAULT_ROIS:
+            if name == "gold" and not self.read_gold:
+                continue
+            keys.append((self.layout.roi(name, image), name not in {"stage", "refresh_cost"},
+                         STAGE_PATTERN if name == "stage" else None))
+        for name_box, price_box in zip(self.layout.name_boxes, self.layout.price_boxes):
+            keys.append((self.layout.scale_rect(name_box, image), False, "[一-龥]"))
+            keys.append((self.layout.scale_rect(price_box, image), True, None))
+        specs = [self._ocr_parameters(roi, only_rec=only_rec, expected=expected)
+                 for roi, only_rec, expected in keys]
+        params = {"recognition": "And", "all_of": [
+            {"recognition": "Or", "any_of": [spec, {"recognition": "DirectHit"}]} for spec in specs
+        ]}
+        try:
+            detail = self.context.run_recognition("ShopReadText", image,
+                                                  pipeline_override={"ShopReadText": params})
+        except (RuntimeError, ValueError):
+            return  # 不支持批量识别时，下面仍按原方式逐项读取。
+        rows = getattr(detail, "raw_detail", None)
+        if not isinstance(rows, list) or len(rows) != len(keys):
+            return
+        results: dict[tuple[Rect, bool, str | None], SimpleNamespace] = {}
+        for key, row in zip(keys, rows):
+            if not isinstance(row, dict) or row.get("algorithm") != "Or":
+                return
+            children = row.get("detail")
+            if not isinstance(children, list) or not children or not isinstance(children[0], dict):
+                return
+            child = children[0]
+            raw = child.get("detail")
+            if (child.get("algorithm") != "OCR" or not isinstance(raw, dict)
+                    or not isinstance(raw.get("all"), list) or not isinstance(raw.get("filtered"), list)
+                    or "best" not in raw):
+                return
+            best = raw["best"]
+            if best is not None and not isinstance(best, dict):
+                return
+            # 检查每个文字框属于本项 ROI；整批错位时不能把相邻卡槽的价格或名字拿来用。
+            for item in raw["all"] + raw["filtered"] + ([best] if best is not None else []):
+                if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+                    return
+                candidate = SimpleNamespace(hit=False, raw_detail={"all": [item]})
+                if not self._read_succeeded(candidate, key[0]):
+                    return
+            results[key] = SimpleNamespace(hit=best is not None, raw_detail=raw,
+                                           best_result=SimpleNamespace(**best) if best is not None else None)
+        self._batch_results = results
+        self._batch_image = image
+        self.last_batch_used = True
 
     def _result(self, text: Any, score: Any, box: Any, roi: Rect,
                 *, retain_unfiltered: bool = False) -> OCRText:
@@ -303,6 +368,16 @@ class ShopReader:
         self.last_image = image
         self.last_reads = {}
         self.last_name_matches = {}
+        self.last_batch_used = False
+        try:
+            self._prepare_batch(image)
+            return self._read_snapshot(image)
+        finally:
+            # 临时结果只给这一次 read() 使用；同一张 ndarray 再读也必须重新识别。
+            self._batch_results = {}
+            self._batch_image = None
+
+    def _read_snapshot(self, image: np.ndarray) -> ShopSnapshot:
         errors = []
         def read(key: str, roi: Rect, *, only_rec: bool = True, expected: str | None = None) -> OCRText:
             value = (self.read_stage(image, roi) if key == "stage"
