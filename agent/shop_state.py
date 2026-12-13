@@ -69,6 +69,7 @@ class ShopOffer:
     box: Rect
     empty: bool = False
     confidence: float = 1.0
+    price_checked: bool = True
 
     @property
     def name_known(self) -> bool:
@@ -76,7 +77,13 @@ class ShopOffer:
 
     @property
     def available(self) -> bool:
-        return self.name_known and _integer(self.price, 0, 99)
+        return self.name_known and self.price_checked and _integer(self.price, 0, 99)
+
+    def same_offer(self, other: "ShopOffer") -> bool:
+        """未读取的价格不作为卡槽变化证据；双方都读取时仍须相同。"""
+        return (isinstance(other, ShopOffer) and self.slot == other.slot
+                and normalize_name(self.name) == normalize_name(other.name) and self.empty == other.empty
+                and (not (self.price_checked and other.price_checked) or self.price == other.price))
 
     @property
     def center(self) -> tuple[int, int]:
@@ -97,11 +104,14 @@ class ShopSnapshot:
     captured_at: float = 0.0
 
     def same_shop(self, other: "ShopSnapshot") -> bool:
-        return isinstance(other, ShopSnapshot) and self.signature == other.signature
+        return (isinstance(other, ShopSnapshot) and len(self.cards) == len(other.cards)
+                and all(old.same_offer(new) for old, new in zip(
+                    sorted(self.cards, key=lambda card: card.slot),
+                    sorted(other.cards, key=lambda card: card.slot))))
 
     @property
     def signature(self) -> tuple:
-        return tuple((card.slot, normalize_name(card.name), card.price, card.empty)
+        return tuple((card.slot, normalize_name(card.name), card.price, card.empty, card.price_checked)
                      for card in sorted(self.cards, key=lambda card: card.slot))
 
 
@@ -147,7 +157,8 @@ def _snapshot_problem(snapshot: ShopSnapshot, *, require_gold: bool) -> str | No
             or {card.slot for card in snapshot.cards} != set(range(5))):
         return "商店必须包含五个不同卡槽"
     for card in snapshot.cards:
-        if not isinstance(card.name, str) or not isinstance(card.empty, bool):
+        if (not isinstance(card.name, str) or not isinstance(card.empty, bool)
+                or not isinstance(card.price_checked, bool)):
             return "卡片名称或空槽状态无效"
         if card.price is not None and not _integer(card.price, 0, 99):
             return "卡片价格无效"
@@ -158,6 +169,8 @@ def _snapshot_problem(snapshot: ShopSnapshot, *, require_gold: bool) -> str | No
                 or not all(_integer(value, 0, 100000) for value in card.box)
                 or min(card.box[2:]) <= 0):
             return "卡片位置无效"
+        if not card.price_checked and (card.price is not None or card.empty):
+            return "未读取的价格不能带数值或用来确认空槽"
         if card.empty and (normalize_name(card.name) or card.price is not None):
             return "空槽与名称或费用矛盾"
     return None
@@ -187,6 +200,12 @@ class ShopLedger:
     def remaining_budget(self) -> int:
         return self.settings.budget - self.spent - self.reserved_spent
 
+    def _unreadable_cards(self, snapshot: ShopSnapshot) -> bool:
+        return any(not card.empty and (
+            not card.name_known or (card.price_checked and not card.available)
+            or (normalize_name(card.name) == self.settings.target_name and not card.available)
+        ) for card in snapshot.cards)
+
     def decide(self, snapshot: ShopSnapshot) -> ShopDecision:
         if self.bought + self.uncertain_buys >= self.settings.quantity:
             reason = "购买数量已包含待核对动作，停止以免重复购买" if self.uncertain_buys else "已达到购买数量"
@@ -197,7 +216,7 @@ class ShopLedger:
         if problem:
             return ShopDecision("blocked", problem)
         errors = [error for error in snapshot.errors if error != "unreadable_gold" or self.initial_gold is None]
-        if errors or any(not card.empty and not card.available for card in snapshot.cards):
+        if errors or self._unreadable_cards(snapshot):
             return ShopDecision("blocked", "存在未识别清楚的商店信息")
         self.initialize_gold(snapshot.gold)
         available = self.available_gold
@@ -265,20 +284,17 @@ class ShopLedger:
         if (expected.kind, expected.slot, expected.price) != (decision.kind, decision.slot, decision.price):
             return ShopVerification(False, "待核验动作不符合当前预算或商店")
         errors = [error for error in after.errors if error != "unreadable_gold"]
-        if errors or any(not card.empty and not card.available for card in after.cards):
+        if errors or self._unreadable_cards(after):
             return ShopVerification(False, "动作后商店信息未读清", retryable=True)
         if decision.kind == "buy":
             previous = {card.slot: card for card in before.cards}
             current = {card.slot: card for card in after.cards}
             for slot in range(5):
-                if slot != decision.slot and previous[slot] != current[slot]:
-                    # 可信度变化不代表卡槽改变。
-                    old, new = previous[slot], current[slot]
-                    if (old.name, old.price, old.empty) != (new.name, new.price, new.empty):
-                        return ShopVerification(False, "购买期间其他卡槽发生变化")
+                if slot != decision.slot and not previous[slot].same_offer(current[slot]):
+                    return ShopVerification(False, "购买期间其他卡槽发生变化")
             if not current[decision.slot].empty:
                 old, new = previous[decision.slot], current[decision.slot]
-                unchanged = (old.name, old.price, old.empty) == (new.name, new.price, new.empty)
+                unchanged = old.same_offer(new)
                 return ShopVerification(False, "购买后目标槽未明确变空，可能备战区已满", retryable=unchanged)
         elif before.same_shop(after):
             used_free = (decision.price == 0 and before.free_refreshes is not None

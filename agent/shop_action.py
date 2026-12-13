@@ -241,7 +241,8 @@ class BudgetShopAction(CustomAction):
                 if settings.target_name not in known:
                     raise ValueError("目标不在当前模式的英雄名单中")
                 reader = ShopReader(context, ShopLayout.from_mapping(params.get("layout")),
-                                    name_matcher=CatalogueNameMatcher(shop_resource_dir(), settings.mode))
+                                    name_matcher=CatalogueNameMatcher(shop_resource_dir(), settings.mode),
+                                    target_name=settings.target_name)
                 root = Path(os.environ.get("PI_USER_DATA_DIR") or Path(__file__).resolve().parents[1])
                 run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ") + f"_{task_id}"
                 log_dir = root / "debug/搜牌运行" / run_id

@@ -1,4 +1,4 @@
-"""普通 OCR 读取商店：每次读取完整五槽名称和实际价格。"""
+"""普通 OCR 读取五槽名称，搜牌时只补读目标及待确认卡槽的价格。"""
 
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ class OCRText:
 
 class ShopReader:
     def __init__(self, context: Any, layout: ShopLayout | None = None, min_score: float = 0.85,
-                 *, name_matcher: CatalogueNameMatcher | None = None):
+                 *, name_matcher: CatalogueNameMatcher | None = None, target_name: str | None = None):
         if isinstance(min_score, bool) or not isinstance(min_score, (int, float)) or not 0.85 <= min_score <= 1:
             raise ValueError("OCR 最低可信度必须在 0.85 到 1 之间")
         self.context = context
@@ -123,6 +123,8 @@ class ShopReader:
         self.last_image: np.ndarray | None = None
         self.last_reads: dict[str, OCRText] = {}
         self.name_matcher = name_matcher
+        self.target_name = normalize_name(target_name) if target_name is not None else None
+        self.last_price_slots: list[int] = []
         self.last_name_matches: dict[int, dict[str, object]] = {}
         self.read_gold = True
         self._captured_at = 0.0
@@ -170,7 +172,13 @@ class ShopReader:
                          STAGE_PATTERN if name == "stage" else None))
         for name_box, price_box in zip(self.layout.name_boxes, self.layout.price_boxes):
             keys.append((self.layout.scale_rect(name_box, image), False, "[一-龥]"))
-            keys.append((self.layout.scale_rect(price_box, image), True, None))
+            if self.target_name is None:
+                keys.append((self.layout.scale_rect(price_box, image), True, None))
+        self._prepare_specs(image, keys)
+
+    def _prepare_specs(self, image: np.ndarray, keys: list[tuple[Rect, bool, str | None]]) -> None:
+        if not keys:
+            return
         specs = [self._ocr_parameters(roi, only_rec=only_rec, expected=expected)
                  for roi, only_rec, expected in keys]
         params = {"recognition": "And", "all_of": [
@@ -209,7 +217,7 @@ class ShopReader:
                     return
             results[key] = SimpleNamespace(hit=best is not None, raw_detail=raw,
                                            best_result=SimpleNamespace(**best) if best is not None else None)
-        self._batch_results = results
+        self._batch_results.update(results)
         self._batch_image = image
         self.last_batch_used = True
 
@@ -368,6 +376,7 @@ class ShopReader:
         self.last_image = image
         self.last_reads = {}
         self.last_name_matches = {}
+        self.last_price_slots = []
         self.last_batch_used = False
         try:
             self._prepare_batch(image)
@@ -405,13 +414,30 @@ class ShopReader:
         for key, value in (("gold", gold), ("level", level), ("stage", stage), ("refresh_cost", fee)):
             if value is None and (key != "gold" or self.read_gold):
                 errors.append(f"unreadable_{key}")
+        names = [self.read_text(
+            image, self.layout.scale_rect(roi, image), only_rec=False, expected="[一-龥]",
+            retain_unfiltered=self.name_matcher is not None,
+        ) for roi in self.layout.name_boxes]
+        # 只有普通 OCR 已确认、且在 catalogue 里的非目标，才可以跳过价格。
+        # 不确定的名称仍先读价格，再按原条件尝试候选比对。
+        price_slots = [index for index, name in enumerate(names)
+                       if self.target_name is None or not name.valid or self.name_matcher is None
+                       or normalize_name(name.text) not in self.name_matcher.names
+                       or normalize_name(name.text) == self.target_name
+                       or self._empty_card(image, self.layout.scale_rect(self.layout.card_boxes[index], image))]
+        self.last_price_slots = price_slots
+        if self.target_name is not None:
+            self._prepare_specs(image, [(self.layout.scale_rect(self.layout.price_boxes[index], image), True, None)
+                                        for index in price_slots])
         cards = []
         for index in range(5):
             box = self.layout.scale_rect(self.layout.card_boxes[index], image)
             name_roi = self.layout.scale_rect(self.layout.name_boxes[index], image)
-            name = self.read_text(image, name_roi, only_rec=False, expected="[一-龥]",
-                                  retain_unfiltered=self.name_matcher is not None)
-            price = read(f"price_{index}", self.layout.scale_rect(self.layout.price_boxes[index], image))
+            name = names[index]
+            price_checked = index in price_slots
+            price = (read(f"price_{index}", self.layout.scale_rect(self.layout.price_boxes[index], image))
+                     if price_checked else OCRText())
+            self.last_reads[f"price_{index}"] = price
             amount = parse_integer(price.text, maximum=99) if price.valid else None
             known = self.name_matcher is None or normalize_name(name.text) in self.name_matcher.names
             if (self.name_matcher is not None and is_open and amount is not None
@@ -419,13 +445,14 @@ class ShopReader:
                 name = self.match_name(image, name_roi, name, index)
                 known = normalize_name(name.text) in self.name_matcher.names
             self.last_reads[f"hero_{index}"] = name
-            empty = bool(is_open and name.read_succeeded and price.read_succeeded
+            empty = bool(is_open and price_checked and name.read_succeeded and price.read_succeeded
                          and not name.valid and amount is None
                          and not name.has_text and not price.has_text
                          and self._empty_card(image, box))
-            if not empty and (not name.valid or not known or amount is None):
+            if not empty and (not name.valid or not known or (price_checked and amount is None)):
                 errors.append(f"unreadable_slot_{index}")
             cards.append(ShopOffer(index, normalize_name(name.text) if name.valid and known else "", amount,
-                                   box, empty, min(name.score, price.score)))
+                                   box, empty, min(name.score, price.score) if price_checked else name.score,
+                                   price_checked))
         return ShopSnapshot(gold, level, stage, fee, free, tuple(cards), bool(is_open),
                             tuple(errors), self._captured_at)

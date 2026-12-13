@@ -81,9 +81,10 @@ class SimulatedShop(CustomController):
 
 
 class SimulatedReader:
-    def __init__(self, context, layout=None, *, name_matcher=None):
+    def __init__(self, context, layout=None, *, name_matcher=None, target_name=None):
         self.context, self.layout = context, layout or ShopLayout()
         self.read_gold = True
+        self.target_name = target_name
         self.last_image = None
         self.last_reads = {}
 
