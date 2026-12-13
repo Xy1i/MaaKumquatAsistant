@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
+from copy import deepcopy
 from dataclasses import dataclass, field
 import math
 import re
@@ -26,6 +28,9 @@ DEFAULT_ROIS: dict[str, Rect] = {
     "experience_label": (236, 606, 80, 22),
 }
 STAGE_PATTERN = r"^\s*[1-9][0-9]?\s*[-－—–]\s*[1-9][0-9]?\s*$"
+OCR_CACHE_LIMIT = 64
+OCRKey = tuple[Rect, bool, str | None]
+CacheKey = tuple[tuple[int, ...], str, Rect, bool, str | None, float]
 
 
 def _rect(value: object) -> Rect:
@@ -129,6 +134,10 @@ class ShopReader:
         self._batch_image: np.ndarray | None = None
         self._batch_results: dict[tuple[Rect, bool, str | None], SimpleNamespace] = {}
         self.last_batch_used = False
+        self._ocr_cache: OrderedDict[CacheKey, tuple[np.ndarray, SimpleNamespace]] = OrderedDict()
+        self._cache_environment: tuple[object, ...] | None = None
+        self._cache_owner: object | None = None
+        self.last_ocr_stats = {"rpc_calls": 0, "cache_hits": 0}
 
     def capture(self) -> np.ndarray:
         captured_at = time.monotonic()
@@ -150,8 +159,104 @@ class ShopReader:
             detail = self._batch_results.get((roi, only_rec, expected))
             if detail is not None:
                 return detail
+        self._refresh_cache_environment()
+        cached = self._cached_ocr(image, (roi, only_rec, expected))
+        if cached is not None:
+            return cached
         params = self._ocr_parameters(roi, only_rec=only_rec, expected=expected)
+        self.last_ocr_stats["rpc_calls"] += 1
         return self.context.run_recognition("ShopReadText", image, pipeline_override={"ShopReadText": params})
+
+    def clear_ocr_cache(self) -> None:
+        """主动更换识别环境时可清空；每个 ShopReader 的缓存独立。"""
+        self._ocr_cache.clear()
+
+    def _refresh_cache_environment(self) -> None:
+        # Agent 每个节点的代理包装会变化；同一任务、设备和资源内容才可复用。
+        try:
+            task_id = self.context.get_task_job().job_id
+            tasker = self.context.tasker
+            device_uuid = tasker.controller.uuid
+            resource_hash = tasker.resource.hash
+            if isinstance(task_id, bool) or not isinstance(task_id, int) or task_id <= 0:
+                raise ValueError("任务标识无效")
+            if not isinstance(device_uuid, str) or not device_uuid:
+                raise ValueError("设备标识为空")
+            if not isinstance(resource_hash, str) or not resource_hash:
+                raise ValueError("资源标识为空")
+            environment = (task_id, device_uuid, resource_hash)
+            owner = None
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            # 不认识的控制器或测试环境只在同一个 Context 对象内复用。
+            environment = ("context", id(self.context))
+            owner = self.context
+        if environment != self._cache_environment:
+            self.clear_ocr_cache()
+            self._cache_environment = environment
+        self._cache_owner = owner
+
+    def _cache_key(self, image: np.ndarray, key: OCRKey) -> CacheKey:
+        roi, only_rec, expected = key
+        return image.shape, image.dtype.str, roi, only_rec, expected, float(self.min_score)
+
+    def _cached_ocr(self, image: np.ndarray, key: OCRKey) -> SimpleNamespace | None:
+        cache_key = self._cache_key(image, key)
+        entry = self._ocr_cache.get(cache_key)
+        if entry is None:
+            return None
+        x, y, width, height = key[0]
+        if not np.array_equal(entry[0], image[y:y + height, x:x + width]):
+            return None
+        self._ocr_cache.move_to_end(cache_key)
+        self.last_ocr_stats["cache_hits"] += 1
+        return deepcopy(entry[1])
+
+    def _forget_ocr(self, image: np.ndarray, roi: Rect, *, only_rec: bool = True,
+                    expected: str | None = None) -> None:
+        self._ocr_cache.pop(self._cache_key(image, (roi, only_rec, expected)), None)
+
+    def _remember_ocr(self, image: np.ndarray, key: OCRKey, detail: Any, value: OCRText) -> None:
+        # 只保存字段已经接受的正常 OCR；低分、歧义、无字和候选模型结果都重新识别。
+        if not value.valid or not value.read_succeeded:
+            return
+        raw = getattr(detail, "raw_detail", None)
+        choices = raw.get("all") if isinstance(raw, dict) else None
+        if not isinstance(choices, list):
+            return
+        for item in choices:
+            candidate = SimpleNamespace(hit=False, raw_detail={"all": [item]})
+            if not self._read_succeeded(candidate, key[0]):
+                return
+        best = getattr(detail, "best_result", None)
+        if not self._result(getattr(best, "text", None), getattr(best, "score", None),
+                            getattr(best, "box", None), key[0]).valid:
+            return
+        saved_best = {"text": getattr(best, "text", None), "score": getattr(best, "score", None),
+                      "box": deepcopy(getattr(best, "box", None))}
+        saved = SimpleNamespace(hit=True, raw_detail=deepcopy(raw),
+                                best_result=SimpleNamespace(**saved_best))
+        x, y, width, height = key[0]
+        cache_key = self._cache_key(image, key)
+        self._ocr_cache[cache_key] = image[y:y + height, x:x + width].copy(), saved
+        self._ocr_cache.move_to_end(cache_key)
+        while len(self._ocr_cache) > OCR_CACHE_LIMIT:
+            self._ocr_cache.popitem(last=False)
+
+    def _uncached_specs(self, image: np.ndarray, keys: list[OCRKey]) -> list[OCRKey]:
+        self._refresh_cache_environment()
+        results: dict[OCRKey, SimpleNamespace] = {}
+        pending: list[OCRKey] = []
+        for key in keys:
+            if image is self._batch_image and key in self._batch_results:
+                continue
+            cached = self._cached_ocr(image, key)
+            if cached is None:
+                pending.append(key)
+            else:
+                results[key] = cached
+        self._batch_results.update(results)
+        self._batch_image = image
+        return pending
 
     def _ocr_parameters(self, roi: Rect, *, only_rec: bool, expected: str | None = None) -> dict[str, Any]:
         params: dict[str, Any] = {"recognition": "OCR", "roi": list(roi),
@@ -173,10 +278,16 @@ class ShopReader:
             keys.append((self.layout.scale_rect(price_box, image), True, None))
         specs = [self._ocr_parameters(roi, only_rec=only_rec, expected=expected)
                  for roi, only_rec, expected in keys]
+        pending = set(self._uncached_specs(image, keys))
+        specs = [spec for key, spec in zip(keys, specs) if key in pending]
+        keys = [key for key in keys if key in pending]
+        if not keys:
+            return
         params = {"recognition": "And", "all_of": [
             {"recognition": "Or", "any_of": [spec, {"recognition": "DirectHit"}]} for spec in specs
         ]}
         try:
+            self.last_ocr_stats["rpc_calls"] += 1
             detail = self.context.run_recognition("ShopReadText", image,
                                                   pipeline_override={"ShopReadText": params})
         except (RuntimeError, ValueError):
@@ -209,7 +320,7 @@ class ShopReader:
                     return
             results[key] = SimpleNamespace(hit=best is not None, raw_detail=raw,
                                            best_result=SimpleNamespace(**best) if best is not None else None)
-        self._batch_results = results
+        self._batch_results.update(results)
         self._batch_image = image
         self.last_batch_used = True
 
@@ -303,7 +414,9 @@ class ShopReader:
             if retain_unfiltered and value.box is not None:
                 return OCRText(value.text, value.score, value.box, False, has_text or value.has_text)
             return OCRText(has_text=has_text or value.has_text)
-        return OCRText(value.text, value.score, value.box, value.valid, has_text or value.has_text)
+        value = OCRText(value.text, value.score, value.box, value.valid, has_text or value.has_text)
+        self._remember_ocr(image, (roi, only_rec, expected), detail, value)
+        return value
 
     def match_name(self, image: np.ndarray, roi: Rect, original: OCRText, slot: int) -> OCRText:
         """只用 OCR 已检测到的名称文字框比对，不对整个卡槽猜名字。"""
@@ -350,7 +463,9 @@ class ShopReader:
             candidates.append(OCRText(text, value.score, value.box, True, True))
         if len({candidate.text for candidate in candidates}) != 1:
             return OCRText()
-        return max(candidates, key=lambda candidate: candidate.score)
+        value = max(candidates, key=lambda candidate: candidate.score)
+        self._remember_ocr(image, (roi, False, STAGE_PATTERN), detail, value)
+        return value
 
     @staticmethod
     def _empty_card(image: np.ndarray, box: Rect) -> bool:
@@ -369,11 +484,12 @@ class ShopReader:
         self.last_reads = {}
         self.last_name_matches = {}
         self.last_batch_used = False
+        self.last_ocr_stats = {"rpc_calls": 0, "cache_hits": 0}
         try:
             self._prepare_batch(image)
             return self._read_snapshot(image)
         finally:
-            # 临时结果只给这一次 read() 使用；同一张 ndarray 再读也必须重新识别。
+            # 同帧临时结果读完即清理；跨观察缓存只保存已接受且像素未变的普通 OCR。
             self._batch_results = {}
             self._batch_image = None
 
@@ -396,6 +512,16 @@ class ShopReader:
         stage = values["stage"].text if values["stage"].valid else None
         fee = parse_integer(values["refresh_cost"].text, maximum=99) if values["refresh_cost"].valid else None
         free = parse_integer(values["free_refreshes"].text, maximum=999) if values["free_refreshes"].valid else None
+        # 字有高分不代表字段正确：数字、等级及固定按钮文字没解析成功仍要重新识别。
+        for key, value in (("gold", gold), ("level", level), ("stage", stage),
+                           ("refresh_cost", fee), ("free_refreshes", free)):
+            if value is None:
+                self._forget_ocr(image, self.layout.roi(key, image),
+                                 only_rec=key not in {"stage", "refresh_cost"},
+                                 expected=STAGE_PATTERN if key == "stage" else None)
+        for key, text in (("refresh_label", "刷新"), ("experience_label", "购买经验")):
+            if normalize_name(values[key].text) != text:
+                self._forget_ocr(image, self.layout.roi(key, image))
         overlay = selection_overlay(image)
         is_open = (not overlay and values["refresh_label"].valid and values["experience_label"].valid
                    and normalize_name(values["refresh_label"].text) == "刷新"
@@ -414,6 +540,10 @@ class ShopReader:
             price = read(f"price_{index}", self.layout.scale_rect(self.layout.price_boxes[index], image))
             amount = parse_integer(price.text, maximum=99) if price.valid else None
             known = self.name_matcher is None or normalize_name(name.text) in self.name_matcher.names
+            if not (name.valid and known):
+                self._forget_ocr(image, name_roi, only_rec=False, expected="[一-龥]")
+            if amount is None:
+                self._forget_ocr(image, self.layout.scale_rect(self.layout.price_boxes[index], image))
             if (self.name_matcher is not None and is_open and amount is not None
                     and not (name.valid and known) and not self._empty_card(image, box)):
                 name = self.match_name(image, name_roi, name, index)
