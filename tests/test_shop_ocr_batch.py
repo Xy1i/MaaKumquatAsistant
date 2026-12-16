@@ -1,4 +1,4 @@
-"""批量请求与原逐项 OCR 对照；不使用跨帧缓存。"""
+"""批量请求与原逐项 OCR 对照；画面变化后重新识别。"""
 
 from dataclasses import replace
 from pathlib import Path
@@ -149,6 +149,8 @@ class ShopOCRBatchTests(unittest.TestCase):
                 self.assertEqual(matcher.match.call_args.args[0].shape, (15, 14, 3))
         matcher.match.reset_mock()
         self.context.values[ShopLayout().price_boxes[0]] = ("2", .4)
+        x, y, _, _ = ShopLayout().price_boxes[0]
+        self.image[y, x] += 1  # 模拟价格画面真的变了，不能只改 Fake 返回值。
         self.read(reader)
         matcher.match.assert_not_called()
 
@@ -164,9 +166,11 @@ class ShopOCRBatchTests(unittest.TestCase):
                 self.assertEqual(snapshot.cards[4].name, "提莫")
                 self.assertEqual(snapshot.errors, ())
 
-    def test_even_identical_frames_are_read_again_without_cross_frame_cache(self):
+    def test_changed_frame_reads_again_and_clears_same_frame_temporary_results(self):
         self.read()
         self.context.values[DEFAULT_ROIS["gold"]] = ("12", .99)
+        x, y, _, _ = DEFAULT_ROIS["gold"]
+        self.image[y, x] += 1
         self.assertEqual(self.read().gold, 12)
         self.assertEqual(len(self.context.requests), 2)
         self.assertTrue(all(request["recognition"] == "And" for request in self.context.requests))
@@ -176,6 +180,8 @@ class ShopOCRBatchTests(unittest.TestCase):
     def test_individual_read_after_batch_uses_fresh_result(self):
         self.read()
         self.context.values[DEFAULT_ROIS["gold"]] = ("8", .99)
+        x, y, _, _ = DEFAULT_ROIS["gold"]
+        self.image[y, x] += 1
         result = self.reader.read_text(self.image, DEFAULT_ROIS["gold"])
         self.assertEqual(result.text, "8")
         self.assertEqual(self.context.requests[-1]["recognition"], "OCR")

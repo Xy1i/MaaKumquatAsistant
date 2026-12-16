@@ -191,6 +191,7 @@ class ShopVisionTests(unittest.TestCase):
         ]
         self.assertEqual(self.reader.read().stage, "2-3")
         self.context.overrides["stage"] = [{"text": "24", "score": 0.99, "box": roi}]
+        self.image[roi[1], roi[0]] += 1
         self.assertIn("unreadable_stage", self.reader.read().errors)
 
     def test_different_stage_candidates_are_rejected(self):
@@ -225,7 +226,8 @@ class ShopVisionTests(unittest.TestCase):
         self.assertIsNone(snapshot.gold)
         self.assertNotIn("gold", self.context.calls)
         self.assertNotIn("unreadable_gold", snapshot.errors)
-        self.assertEqual(sum(key.startswith("price_") for key in self.context.calls), 5)
+        self.assertEqual(sum(key.startswith("price_") for key in self.reader.last_reads), 5)
+        self.assertEqual(sum(key.startswith("price_") for key in self.context.calls), 0)
 
     def test_refresh_point_rejects_boundary_outside_and_negative_coordinates(self):
         for point in ((1266, 685), (316, 720), (1267, 721), (-1, 685), (316, -1)):
@@ -247,6 +249,8 @@ class ShopVisionTests(unittest.TestCase):
         self.assertFalse(self.reader.read().is_open)
         self.context.values["refresh_label"] = "刷新"
         self.context.values["price_1"] = "-1"
+        x, y, _, _ = self.reader.layout.price_boxes[1]
+        self.image[y, x] += 1
         self.assertIn("unreadable_slot_1", self.reader.read().errors)
 
     def test_layout_and_image_validation_reject_bad_inputs(self):
